@@ -1,6 +1,8 @@
+@posts @regression
 Feature: Get posts
   The client reads blog posts from the JSONPlaceholder API.
 
+  @smoke
   Scenario: Get one post by id
     When the client requests the post with id 1
     Then the response status code is 200
