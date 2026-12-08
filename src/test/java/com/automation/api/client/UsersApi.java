@@ -1,0 +1,16 @@
+package com.automation.api.client;
+
+import io.restassured.response.Response;
+
+import static net.serenitybdd.rest.SerenityRest.given;
+
+public class UsersApi {
+
+    public Response getUser(int id) {
+        return given().spec(ApiSpec.REQUEST).get("/users/{id}", id);
+    }
+
+    public Response getUsers() {
+        return given().spec(ApiSpec.REQUEST).get("/users");
+    }
+}
