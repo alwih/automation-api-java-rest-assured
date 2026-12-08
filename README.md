@@ -3,7 +3,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 2: JUnit test runner**. A JUnit Platform suite runs the Cucumber scenarios through Maven Surefire, and tags select which scenarios run. There is no report yet.
+The current phase is **Phase 3: Serenity BDD reports**. A JUnit Platform suite runs the Cucumber scenarios through Maven Failsafe, and Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -15,10 +15,11 @@ The current phase is **Phase 2: JUnit test runner**. A JUnit Platform suite runs
 | Cucumber | 8.0.4 | BDD scenarios in Gherkin |
 | Cucumber PicoContainer | 8.0.4 | Shares scenario state between step classes |
 | JUnit Platform Suite | 6.1.3 | Test runner for the Cucumber engine |
-| Maven Surefire | 3.6.1 | Runs the suite on `mvn test` |
+| Maven Failsafe | 3.6.1 | Runs the suite on `mvn verify` |
+| Serenity BDD | 5.4.2 | Test report, request and response logging (`SerenityRest`) |
 | AssertJ | 3.27.7 | Assertions |
 
-The library versions match the Serenity BDD 5.4.x line, so the reporting phase adds Serenity without version conflicts.
+The library versions follow the Serenity BDD 5.4.x BOM.
 
 ## Prerequisites
 
@@ -28,36 +29,51 @@ The library versions match the Serenity BDD 5.4.x line, so the reporting phase a
 
 ## How to run
 
-Run all scenarios:
+Run all scenarios and build the report:
 
 ```bash
-mvn clean test
+mvn clean verify
 ```
 
-Maven Surefire starts the JUnit Platform suite `CucumberTestSuite`. The suite runs every feature under `src/test/resources/features` on the Cucumber engine.
-The build fails when a scenario fails.
+Maven Failsafe starts the JUnit Platform suite `CucumberTestSuite` in the `integration-test` phase. The suite runs every feature under `src/test/resources/features` on the Cucumber engine.
+The Serenity report is built next, also when a scenario fails. Then the build fails when a scenario failed.
+`mvn test` runs no scenario: Surefire is skipped.
 
 Run only the scenarios with a tag:
 
 ```bash
-mvn test -Dcucumber.filter.tags="@smoke"
+mvn verify -Dcucumber.filter.tags="@smoke"
 ```
 
 Tag expressions are supported:
 
 ```bash
-mvn test -Dcucumber.filter.tags="@users and not @smoke"
+mvn verify -Dcucumber.filter.tags="@users and not @smoke"
 ```
 
 Run one scenario by name (regular expression):
 
 ```bash
-mvn test -Dcucumber.filter.name="^Get all users$"
+mvn verify -Dcucumber.filter.name="^Get all users$"
 ```
 
-Surefire counts the scenarios that a filter leaves out as "Skipped".
+Failsafe counts the scenarios that a filter leaves out as "Skipped".
 
-> `-Dcucumber.features=<path>` is not used in this project. It bypasses the suite: Surefire then reports `Tests run: 0` and a failed scenario still ends with BUILD SUCCESS.
+> `-Dcucumber.features=<path>` is not used in this project. It bypasses the suite: Failsafe then reports `Tests run: 0` and a failed scenario still ends with BUILD SUCCESS.
+
+### Report
+
+| File | Content |
+|------|---------|
+| `target/site/serenity/index.html` | Full report: results by feature and tag, steps, request and response of every API call |
+| `target/site/serenity/serenity-summary.html` | Single-page summary |
+
+Step definitions send requests with `SerenityRest.given()`, so each request and response is shown under its step.
+Rebuild the report from the last run without running the scenarios again:
+
+```bash
+mvn serenity:aggregate serenity:reports
+```
 
 ### Tags
 
@@ -81,7 +97,8 @@ Surefire counts the scenarios that a filter leaves out as "Skipped".
     │       ├── PostSteps.java
     │       └── UserSteps.java
     └── resources
-        ├── junit-platform.properties        # Cucumber glue, plugins, naming
+        ├── junit-platform.properties        # Cucumber glue, plugins, object factory, naming
+        ├── serenity.conf                    # Serenity report settings
         └── features
             ├── posts/get_posts.feature
             └── users/get_users.feature
@@ -107,7 +124,8 @@ Project skills in `.claude/skills/`:
 | `caveman` | Phase 1 | Short, low-token replies during test-fix loops |
 | `ponytail` | Phase 1 | Write only the code the current task needs |
 | `ship-phase` | Phase 1 | Run the checks, commit, push and print the PR text of a phase |
-| `run-tests` | Phase 2 | Run scenarios by tag or name and read the Surefire result |
+| `run-tests` | Phase 2 | Run scenarios by tag or name and read the test result |
+| `serenity-report` | Phase 3 | Build, open and read the Serenity report; find the request and response of a failed step |
 
 Project agents in `.claude/agents/`:
 
@@ -132,7 +150,7 @@ Project agents in `.claude/agents/`:
 |-------|-------|--------|
 | 1 | Bootstrap: Maven, Rest Assured, Cucumber CLI | Done |
 | 2 | JUnit Platform test runner, tags | Done |
-| 3 | Serenity BDD reports | Planned |
+| 3 | Serenity BDD reports | Done |
 | 4 | API client layer, Lombok models, JSON schema checks, CRUD scenarios | Planned |
 | 5 | SQLite database layer with Hibernate and Lombok | Planned |
 | 6 | API-to-database checks (GET, POST, PUT, DELETE) | Planned |
