@@ -1,0 +1,23 @@
+# Build output
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+
+# Local database files
+*.db
+*.db-journal
+
+# Local planning notes
+docs/plan.md
+
+# Claude Code local settings
+.claude/settings.local.json
