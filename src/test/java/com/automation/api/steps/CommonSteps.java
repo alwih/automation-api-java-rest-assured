@@ -1,15 +1,12 @@
 package com.automation.api.steps;
 
 import com.automation.api.context.ScenarioContext;
-import io.cucumber.java.BeforeAll;
 import io.cucumber.java.en.Then;
-import io.restassured.RestAssured;
 
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class CommonSteps {
-
-    private static final String BASE_URI = "https://jsonplaceholder.typicode.com";
 
     private final ScenarioContext context;
 
@@ -17,18 +14,24 @@ public class CommonSteps {
         this.context = context;
     }
 
-    @BeforeAll
-    public static void configureRestAssured() {
-        RestAssured.baseURI = BASE_URI;
+    @Then("the request succeeds")
+    public void verifySuccess() {
+        assertThat(context.getResponse().statusCode()).isEqualTo(200);
     }
 
-    @Then("the response status code is {int}")
-    public void verifyStatusCode(int expected) {
-        assertThat(context.getResponse().statusCode()).isEqualTo(expected);
+    @Then("the system says the post/user does not exist")
+    public void verifyNotFound() {
+        assertThat(context.getResponse().statusCode()).isEqualTo(404);
+        assertThat(context.getResponse().asString()).isEqualTo("{}");
     }
 
-    @Then("the response contains {int} posts/users")
+    @Then("the client gets {int} posts/users/comments")
     public void verifyListSize(int expected) {
         assertThat(context.getResponse().jsonPath().getList("$")).hasSize(expected);
+    }
+
+    @Then("the {word} has all agreed details")
+    public void verifySchema(String resource) {
+        context.getResponse().then().body(matchesJsonSchemaInClasspath("schemas/" + resource + ".json"));
     }
 }
