@@ -3,7 +3,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 3: Serenity BDD reports**. A JUnit Platform suite runs the Cucumber scenarios through Maven Failsafe, and Serenity BDD builds an HTML report with the request and response of every API call.
+The current phase is **Phase 4: API client layer**. Step definitions call API classes, responses map to Lombok models, JSON schemas check the shape of responses, and the scenarios cover create, update, delete, comments and unknown records. Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -16,7 +16,9 @@ The current phase is **Phase 3: Serenity BDD reports**. A JUnit Platform suite r
 | Cucumber PicoContainer | 8.0.4 | Shares scenario state between step classes |
 | JUnit Platform Suite | 6.1.3 | Test runner for the Cucumber engine |
 | Maven Failsafe | 3.6.1 | Runs the suite on `mvn verify` |
-| Serenity BDD | 5.4.2 | Test report, request and response logging (`SerenityRest`) |
+| Serenity BDD | 5.4.2 | Test report, request and response logging (`SerenityRest`), environment settings |
+| JSON Schema Validator | 6.3.0 | Checks the shape of a response against a JSON schema |
+| Lombok | 1.18.48 | Models without boilerplate code |
 | AssertJ | 3.27.7 | Assertions |
 
 The library versions follow the Serenity BDD 5.4.x BOM.
@@ -61,6 +63,15 @@ Failsafe counts the scenarios that a filter leaves out as "Skipped".
 
 > `-Dcucumber.features=<path>` is not used in this project. It bypasses the suite: Failsafe then reports `Tests run: 0` and a failed scenario still ends with BUILD SUCCESS.
 
+### Environments
+
+The base URL comes from `src/test/resources/serenity.conf`. Without a setting, the scenarios call the public API (`default`).
+Select another environment by name, for example a local [json-server](https://github.com/typicode/json-server) on port 3000:
+
+```bash
+mvn verify -Denvironment=local
+```
+
 ### Report
 
 | File | Content |
@@ -81,7 +92,7 @@ mvn serenity:aggregate serenity:reports
 |-----|---------|
 | `@smoke` | Small set of key checks, fast feedback |
 | `@regression` | Every scenario of a feature |
-| `@posts`, `@users` | Resource under test |
+| `@posts`, `@users`, `@comments` | Resource under test |
 
 ## Project structure
 
@@ -92,26 +103,43 @@ mvn serenity:aggregate serenity:reports
     ├── java/com/automation/api
     │   ├── runners/CucumberTestSuite.java   # JUnit Platform suite
     │   ├── context/ScenarioContext.java     # state shared between step classes
+    │   ├── client/                          # one class per API resource
+    │   │   ├── ApiSpec.java                 # base URL and JSON settings for every request
+    │   │   ├── PostsApi.java
+    │   │   └── UsersApi.java
+    │   ├── model/                           # Lombok models: Post, User, Comment
     │   └── steps/                           # step definitions
-    │       ├── CommonSteps.java             # base URI hook, status and list checks
+    │       ├── CommonSteps.java             # result, list size and schema checks
     │       ├── PostSteps.java
-    │       └── UserSteps.java
+    │       ├── UserSteps.java
+    │       └── CommentSteps.java
     └── resources
         ├── junit-platform.properties        # Cucumber glue, plugins, object factory, naming
-        ├── serenity.conf                    # Serenity report settings
+        ├── serenity.conf                    # report settings and environments
+        ├── schemas/                         # JSON schemas: post.json, user.json
         └── features
-            ├── posts/get_posts.feature
-            └── users/get_users.feature
+            ├── posts/                       # get, create, update and delete posts
+            ├── users/get_users.feature
+            └── comments/get_comments.feature
 ```
 
 ## Covered scenarios
 
 | Feature | Scenario | Endpoint |
 |---------|----------|----------|
-| Get posts | Get one post by id (`@smoke`) | `GET /posts/1` |
+| Get posts | Get one post by number (`@smoke`) | `GET /posts/1` |
 | Get posts | Get all posts | `GET /posts` |
-| Get users | Get one user by id (`@smoke`) | `GET /users/1` |
+| Get posts | Ask for a post that does not exist | `GET /posts/101` |
+| Create a post | Create a post (`@smoke`) | `POST /posts` |
+| Update a post | Replace all details of a post | `PUT /posts/1` |
+| Update a post | Change only the title of a post | `PATCH /posts/1` |
+| Delete a post | Delete a post | `DELETE /posts/1` |
+| Get comments | Get the comments of a post (`@smoke`) | `GET /posts/1/comments` |
+| Get users | Get one user by number (`@smoke`) | `GET /users/1` |
 | Get users | Get all users | `GET /users` |
+| Get users | Ask for a user that does not exist | `GET /users/11` |
+
+JSONPlaceholder does not save writes: it answers as if the write worked. The write scenarios check the answer itself, not a later read.
 
 ## Claude Code tooling
 
@@ -126,6 +154,7 @@ Project skills in `.claude/skills/`:
 | `ship-phase` | Phase 1 | Run the checks, commit, push and print the PR text of a phase |
 | `run-tests` | Phase 2 | Run scenarios by tag or name and read the test result |
 | `serenity-report` | Phase 3 | Build, open and read the Serenity report; find the request and response of a failed step |
+| `add-endpoint` | Phase 4 | Add coverage for one endpoint: API class, model, schema, feature, steps |
 
 Project agents in `.claude/agents/`:
 
@@ -151,7 +180,7 @@ Project agents in `.claude/agents/`:
 | 1 | Bootstrap: Maven, Rest Assured, Cucumber CLI | Done |
 | 2 | JUnit Platform test runner, tags | Done |
 | 3 | Serenity BDD reports | Done |
-| 4 | API client layer, Lombok models, JSON schema checks, CRUD scenarios | Planned |
+| 4 | API client layer, Lombok models, JSON schema checks, CRUD scenarios | Done |
 | 5 | SQLite database layer with Hibernate and Lombok | Planned |
 | 6 | API-to-database checks (GET, POST, PUT, DELETE) | Planned |
 | 7 | Data-driven and negative scenarios | Planned |
