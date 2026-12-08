@@ -3,7 +3,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 1: Bootstrap**: Rest Assured and Cucumber, run through the Cucumber CLI. There is no JUnit runner and no report yet.
+The current phase is **Phase 2: JUnit test runner**. A JUnit Platform suite runs the Cucumber scenarios through Maven Surefire, and tags select which scenarios run. There is no report yet.
 
 ## Tech stack
 
@@ -13,6 +13,9 @@ The current phase is **Phase 1: Bootstrap**: Rest Assured and Cucumber, run thro
 | Maven | 3.8+ | Build and dependency management |
 | Rest Assured | 6.3.0 | HTTP client and response checks |
 | Cucumber | 8.0.4 | BDD scenarios in Gherkin |
+| Cucumber PicoContainer | 8.0.4 | Shares scenario state between step classes |
+| JUnit Platform Suite | 6.1.3 | Test runner for the Cucumber engine |
+| Maven Surefire | 3.6.1 | Runs the suite on `mvn test` |
 | AssertJ | 3.27.7 | Assertions |
 
 The library versions match the Serenity BDD 5.4.x line, so the reporting phase adds Serenity without version conflicts.
@@ -31,14 +34,38 @@ Run all scenarios:
 mvn clean test
 ```
 
-Maven compiles the test code and then starts the Cucumber CLI (`io.cucumber.core.cli.Main`) in a separate JVM through `exec-maven-plugin`.
+Maven Surefire starts the JUnit Platform suite `CucumberTestSuite`. The suite runs every feature under `src/test/resources/features` on the Cucumber engine.
 The build fails when a scenario fails.
 
 Run only the scenarios with a tag:
 
 ```bash
-CUCUMBER_FILTER_TAGS="@smoke" mvn test
+mvn test -Dcucumber.filter.tags="@smoke"
 ```
+
+Tag expressions are supported:
+
+```bash
+mvn test -Dcucumber.filter.tags="@users and not @smoke"
+```
+
+Run one scenario by name (regular expression):
+
+```bash
+mvn test -Dcucumber.filter.name="^Get all users$"
+```
+
+Surefire counts the scenarios that a filter leaves out as "Skipped".
+
+> `-Dcucumber.features=<path>` is not used in this project. It bypasses the suite: Surefire then reports `Tests run: 0` and a failed scenario still ends with BUILD SUCCESS.
+
+### Tags
+
+| Tag | Meaning |
+|-----|---------|
+| `@smoke` | Small set of key checks, fast feedback |
+| `@regression` | Every scenario of a feature |
+| `@posts`, `@users` | Resource under test |
 
 ## Project structure
 
@@ -46,20 +73,30 @@ CUCUMBER_FILTER_TAGS="@smoke" mvn test
 .
 ├── pom.xml
 ├── CLAUDE.md                       # guidance for Claude Code
-├── .claude/skills/                 # project skills for Claude Code
+├── .claude/skills/                       # project skills for Claude Code
 └── src/test
     ├── java/com/automation/api
-    │   └── steps/PostSteps.java    # step definitions
-    └── resources/features
-        └── posts/get_posts.feature # scenarios
+    │   ├── runners/CucumberTestSuite.java   # JUnit Platform suite
+    │   ├── context/ScenarioContext.java     # state shared between step classes
+    │   └── steps/                           # step definitions
+    │       ├── CommonSteps.java             # base URI hook, status and list checks
+    │       ├── PostSteps.java
+    │       └── UserSteps.java
+    └── resources
+        ├── junit-platform.properties        # Cucumber glue, plugins, naming
+        └── features
+            ├── posts/get_posts.feature
+            └── users/get_users.feature
 ```
 
 ## Covered scenarios
 
 | Feature | Scenario | Endpoint |
 |---------|----------|----------|
-| Get posts | Get one post by id | `GET /posts/1` |
+| Get posts | Get one post by id (`@smoke`) | `GET /posts/1` |
 | Get posts | Get all posts | `GET /posts` |
+| Get users | Get one user by id (`@smoke`) | `GET /users/1` |
+| Get users | Get all users | `GET /users` |
 
 ## Claude Code tooling
 
@@ -70,6 +107,7 @@ The repository includes project-level skills for [Claude Code](https://claude.co
 | `caveman` | Phase 1 | Short, low-token replies during test-fix loops |
 | `ponytail` | Phase 1 | Write only the code the current task needs |
 | `ship-phase` | Phase 1 | Run the checks, commit, push and print the PR text of a phase |
+| `run-tests` | Phase 2 | Run scenarios by tag or name and read the Surefire result |
 
 `caveman` and `ponytail` are small local versions of community skills. The official plugins can be installed in Claude Code with:
 
@@ -86,7 +124,7 @@ The repository includes project-level skills for [Claude Code](https://claude.co
 | Phase | Scope | Status |
 |-------|-------|--------|
 | 1 | Bootstrap: Maven, Rest Assured, Cucumber CLI | Done |
-| 2 | JUnit Platform test runner, tags | Planned |
+| 2 | JUnit Platform test runner, tags | Done |
 | 3 | Serenity BDD reports | Planned |
 | 4 | API client layer, Lombok models, JSON schema checks, CRUD scenarios | Planned |
 | 5 | SQLite database layer with Hibernate and Lombok | Planned |
