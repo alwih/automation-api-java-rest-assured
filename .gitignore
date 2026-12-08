@@ -8,6 +8,7 @@ target/
 .classpath
 .project
 .settings/
+CLAUDE.md
 
 # OS
 .DS_Store
@@ -20,4 +21,4 @@ target/
 docs/plan.md
 
 # Claude Code local settings
-.claude/settings.local.json
+.claude/
