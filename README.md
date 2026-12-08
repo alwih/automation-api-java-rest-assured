@@ -98,7 +98,9 @@ Surefire counts the scenarios that a filter leaves out as "Skipped".
 
 ## Claude Code tooling
 
-The repository includes project-level skills for [Claude Code](https://claude.com/claude-code) in `.claude/skills/`:
+The project uses local skills and agents for [Claude Code](https://claude.com/claude-code). The `.claude/` folder is gitignored and is not part of the repository.
+
+Project skills in `.claude/skills/`:
 
 | Skill | Added in | Use |
 |-------|----------|-----|
