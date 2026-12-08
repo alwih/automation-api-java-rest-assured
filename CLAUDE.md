@@ -43,5 +43,9 @@ Project skills in `.claude/skills/`:
 - `ship-phase`: check, commit, push and print the PR text for a phase.
 - `run-tests`: run scenarios by tag or name and read the result.
 
+Project agents in `.claude/agents/`:
+- `qa-automation-engineer`: designs test cases, writes scenarios and step definitions, runs them.
+- `feature-reviewer`: read-only review of `.feature` files for plain language, Gherkin structure, test design and step-definition fit. Run it after every `.feature` change.
+
 Official versions of caveman and ponytail can be installed as plugins:
 `/plugin marketplace add JuliusBrussee/caveman` and `/plugin marketplace add DietrichGebert/ponytail`.

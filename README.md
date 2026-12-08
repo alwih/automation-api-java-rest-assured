@@ -72,8 +72,6 @@ Surefire counts the scenarios that a filter leaves out as "Skipped".
 ```
 .
 ├── pom.xml
-├── CLAUDE.md                       # guidance for Claude Code
-├── .claude/skills/                       # project skills for Claude Code
 └── src/test
     ├── java/com/automation/api
     │   ├── runners/CucumberTestSuite.java   # JUnit Platform suite
@@ -108,6 +106,13 @@ The repository includes project-level skills for [Claude Code](https://claude.co
 | `ponytail` | Phase 1 | Write only the code the current task needs |
 | `ship-phase` | Phase 1 | Run the checks, commit, push and print the PR text of a phase |
 | `run-tests` | Phase 2 | Run scenarios by tag or name and read the Surefire result |
+
+Project agents in `.claude/agents/`:
+
+| Agent | Use |
+|-------|-----|
+| `qa-automation-engineer` | Designs test cases, writes Cucumber scenarios and Rest Assured step definitions, runs the scenarios |
+| `feature-reviewer` | Read-only review of `.feature` files: plain language for non-technical readers, Gherkin structure, test design, step-definition fit |
 
 `caveman` and `ponytail` are small local versions of community skills. The official plugins can be installed in Claude Code with:
 
