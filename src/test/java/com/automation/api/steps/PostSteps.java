@@ -3,6 +3,7 @@ package com.automation.api.steps;
 import com.automation.api.client.PostsApi;
 import com.automation.api.context.ScenarioContext;
 import com.automation.api.model.Post;
+import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
@@ -49,6 +50,23 @@ public class PostSteps {
         context.setResponse(postsApi.deletePost(id));
     }
 
+    @Given("the client has created this post:")
+    public void hasCreatedPost(Map<String, String> post) {
+        createPost(post);
+        verifyStatus(201);
+    }
+
+    @Given("the client has replaced post number {int} with this post:")
+    public void hasReplacedPost(int id, Map<String, String> post) {
+        replacePost(id, post);
+        verifyStatus(200);
+    }
+
+    @Given("the client has deleted post number {int}")
+    public void hasDeletedPost(int id) {
+        deletePost(id);
+    }
+
     @Then("the system accepts the new post")
     public void verifyCreated() {
         assertThat(context.getResponse().statusCode()).isEqualTo(201);
@@ -82,6 +100,10 @@ public class PostSteps {
     @Then("the system returns no post details")
     public void verifyEmptyAnswer() {
         assertThat(context.getResponse().asString()).isEqualTo("{}");
+    }
+
+    private void verifyStatus(int expected) {
+        assertThat(context.getResponse().statusCode()).as("status code of the system answer").isEqualTo(expected);
     }
 
     private Post post() {

@@ -34,6 +34,17 @@ public final class HibernateUtil {
         return sessionFactory;
     }
 
+    /**
+     * Deletes the rows of every entity and loads db/seed.sql again.
+     * SQLite has no TRUNCATE, so SchemaManager.truncateMappedObjects() does not work here.
+     */
+    public static void reset() {
+        SessionFactory factory = sessionFactory();
+        factory.inTransaction(session -> factory.getMetamodel().getEntities().forEach(entity ->
+                session.createMutationQuery("delete from " + entity.getName()).executeUpdate()));
+        factory.getSchemaManager().populate();
+    }
+
     public static synchronized void close() {
         if (sessionFactory != null) {
             sessionFactory.close();
