@@ -3,7 +3,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 5: SQLite test database**. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
+The current phase is **Phase 6: API-to-database checks**. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -79,7 +79,20 @@ mvn verify -Denvironment=local
 
 The scenarios tagged `@db` use a SQLite file database: `target/jsonplaceholder.db`.
 On the first database step of a run, Hibernate creates the tables from the entities and loads `src/test/resources/db/seed.sql`, a snapshot of the 10 users and 100 posts of JSONPlaceholder.
-Every run starts from the same data. `mvn clean` deletes the file.
+Before every `@db` scenario, a hook deletes all rows and loads the snapshot again, so each scenario starts from the same data.
+
+JSONPlaceholder does not keep writes. The test database plays the part of the system that keeps the data:
+
+| Scenario | API call | Database action | Check |
+|----------|----------|-----------------|-------|
+| A user / a post matches the test database | `GET` | - | the row equals the API answer, field by field |
+| Save a new post | `POST /posts` | insert the answer | 101 posts, post 101 has the title that was sent |
+| Save a changed post | `PUT /posts/1` | update the row with the answer | still 100 posts, post 1 has the new title |
+| Remove a deleted post | `DELETE /posts/1` | delete the row only when the API confirms (200, empty body) | 99 posts, post 1 is gone |
+
+The checks of the write scenarios use the data the scenario sent, not the answer that was saved, so a wrong API answer fails the scenario.
+
+Each database step adds the row it read or saved to the Serenity report as a `Test database row` evidence block.
 
 ```bash
 mvn verify -Dcucumber.filter.tags="@db"
@@ -141,7 +154,7 @@ mvn serenity:aggregate serenity:reports
             ├── posts/                       # get, create, update and delete posts
             ├── users/get_users.feature
             ├── comments/get_comments.feature
-            └── database/check_database.feature
+            └── database/                    # check_database, compare_database
 ```
 
 ## Covered scenarios
@@ -162,6 +175,11 @@ mvn serenity:aggregate serenity:reports
 | Check the test database | Count the users and posts in the test database (`@smoke`) | - |
 | Check the test database | Read one user from the test database | - |
 | Check the test database | Read one post from the test database | - |
+| Compare the system with the test database | A user from the system matches the test database (`@smoke`) | `GET /users/1` |
+| Compare the system with the test database | A post from the system matches the test database | `GET /posts/1` |
+| Compare the system with the test database | Save a new post in the test database | `POST /posts` |
+| Compare the system with the test database | Save a changed post in the test database | `PUT /posts/1` |
+| Compare the system with the test database | Remove a deleted post from the test database | `DELETE /posts/1` |
 
 JSONPlaceholder does not save writes: it answers as if the write worked. The write scenarios check the answer itself, not a later read.
 
@@ -186,6 +204,7 @@ Project agents in `.claude/agents/`:
 | Agent | Use |
 |-------|-----|
 | `qa-automation-engineer` | Designs test cases, writes Cucumber scenarios and Rest Assured step definitions, runs the scenarios |
+| `test-failure-triage` | Read-only: reads the Serenity report, the test database and the live API, and says whether a failure comes from the API, the test data or the test code (Phase 6) |
 | `feature-reviewer` | Read-only review of `.feature` files: plain language for non-technical readers, Gherkin structure, test design, step-definition fit |
 
 `caveman` and `ponytail` are small local versions of community skills. The official plugins can be installed in Claude Code with:
@@ -207,6 +226,6 @@ Project agents in `.claude/agents/`:
 | 3 | Serenity BDD reports | Done |
 | 4 | API client layer, Lombok models, JSON schema checks, CRUD scenarios | Done |
 | 5 | SQLite database layer with Hibernate and Lombok | Done |
-| 6 | API-to-database checks (GET, POST, PUT, DELETE) | Planned |
+| 6 | API-to-database checks (GET, POST, PUT, DELETE) | Done |
 | 7 | Data-driven and negative scenarios | Planned |
 | 8 | CI with GitHub Actions | Planned |

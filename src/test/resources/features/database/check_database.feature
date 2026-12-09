@@ -1,7 +1,7 @@
 @db @regression
 Feature: Check the test database
   The test database holds a copy of the users and posts of the system.
-  The copy is made at the start of each test run.
+  The test database goes back to the starting copy before each scenario.
   Later checks compare the answers of the system with this copy.
 
   @smoke
