@@ -3,7 +3,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 4: API client layer**. Step definitions call API classes, responses map to Lombok models, JSON schemas check the shape of responses, and the scenarios cover create, update, delete, comments and unknown records. Serenity BDD builds an HTML report with the request and response of every API call.
+The current phase is **Phase 5: SQLite test database**. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -18,7 +18,10 @@ The current phase is **Phase 4: API client layer**. Step definitions call API cl
 | Maven Failsafe | 3.6.1 | Runs the suite on `mvn verify` |
 | Serenity BDD | 5.4.2 | Test report, request and response logging (`SerenityRest`), environment settings |
 | JSON Schema Validator | 6.3.0 | Checks the shape of a response against a JSON schema |
-| Lombok | 1.18.48 | Models without boilerplate code |
+| Lombok | 1.18.48 | Models and entities without boilerplate code |
+| Hibernate ORM | 7.4.18.Final | Maps the database tables to Java entities |
+| Hibernate community dialects | 7.4.18.Final | SQLite dialect for Hibernate |
+| SQLite JDBC | 3.54.1.0 | File database for test data, no server needed |
 | AssertJ | 3.27.7 | Assertions |
 
 The library versions follow the Serenity BDD 5.4.x BOM.
@@ -72,6 +75,16 @@ Select another environment by name, for example a local [json-server](https://gi
 mvn verify -Denvironment=local
 ```
 
+### Test database
+
+The scenarios tagged `@db` use a SQLite file database: `target/jsonplaceholder.db`.
+On the first database step of a run, Hibernate creates the tables from the entities and loads `src/test/resources/db/seed.sql`, a snapshot of the 10 users and 100 posts of JSONPlaceholder.
+Every run starts from the same data. `mvn clean` deletes the file.
+
+```bash
+mvn verify -Dcucumber.filter.tags="@db"
+```
+
 ### Report
 
 | File | Content |
@@ -93,6 +106,7 @@ mvn serenity:aggregate serenity:reports
 | `@smoke` | Small set of key checks, fast feedback |
 | `@regression` | Every scenario of a feature |
 | `@posts`, `@users`, `@comments` | Resource under test |
+| `@db` | Scenario uses the test database |
 
 ## Project structure
 
@@ -108,19 +122,26 @@ mvn serenity:aggregate serenity:reports
     │   │   ├── PostsApi.java
     │   │   └── UsersApi.java
     │   ├── model/                           # Lombok models: Post, User, Comment
+    │   ├── db/
+    │   │   ├── HibernateUtil.java           # session factory, creates and fills the database
+    │   │   ├── entity/                      # UserEntity, PostEntity
+    │   │   └── repository/                  # UserRepository, PostRepository
     │   └── steps/                           # step definitions
     │       ├── CommonSteps.java             # result, list size and schema checks
     │       ├── PostSteps.java
     │       ├── UserSteps.java
-    │       └── CommentSteps.java
+    │       ├── CommentSteps.java
+    │       └── DatabaseSteps.java
     └── resources
         ├── junit-platform.properties        # Cucumber glue, plugins, object factory, naming
-        ├── serenity.conf                    # report settings and environments
+        ├── serenity.conf                    # report settings, environments, database URL
         ├── schemas/                         # JSON schemas: post.json, user.json
+        ├── db/seed.sql                      # snapshot of users and posts
         └── features
             ├── posts/                       # get, create, update and delete posts
             ├── users/get_users.feature
-            └── comments/get_comments.feature
+            ├── comments/get_comments.feature
+            └── database/check_database.feature
 ```
 
 ## Covered scenarios
@@ -138,6 +159,9 @@ mvn serenity:aggregate serenity:reports
 | Get users | Get one user by number (`@smoke`) | `GET /users/1` |
 | Get users | Get all users | `GET /users` |
 | Get users | Ask for a user that does not exist | `GET /users/11` |
+| Check the test database | Count the users and posts in the test database (`@smoke`) | - |
+| Check the test database | Read one user from the test database | - |
+| Check the test database | Read one post from the test database | - |
 
 JSONPlaceholder does not save writes: it answers as if the write worked. The write scenarios check the answer itself, not a later read.
 
@@ -155,6 +179,7 @@ Project skills in `.claude/skills/`:
 | `run-tests` | Phase 2 | Run scenarios by tag or name and read the test result |
 | `serenity-report` | Phase 3 | Build, open and read the Serenity report; find the request and response of a failed step |
 | `add-endpoint` | Phase 4 | Add coverage for one endpoint: API class, model, schema, feature, steps |
+| `db-entity` | Phase 5 | Add a table to the test database: entity, repository, seed rows; check the database file |
 
 Project agents in `.claude/agents/`:
 
@@ -181,7 +206,7 @@ Project agents in `.claude/agents/`:
 | 2 | JUnit Platform test runner, tags | Done |
 | 3 | Serenity BDD reports | Done |
 | 4 | API client layer, Lombok models, JSON schema checks, CRUD scenarios | Done |
-| 5 | SQLite database layer with Hibernate and Lombok | Planned |
+| 5 | SQLite database layer with Hibernate and Lombok | Done |
 | 6 | API-to-database checks (GET, POST, PUT, DELETE) | Planned |
 | 7 | Data-driven and negative scenarios | Planned |
 | 8 | CI with GitHub Actions | Planned |
