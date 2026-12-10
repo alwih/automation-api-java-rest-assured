@@ -1,9 +1,11 @@
 # automation-api-java-rest-assured
 
+[![Tests](https://github.com/alwih/automation-api-java-rest-assured/actions/workflows/tests.yml/badge.svg)](https://github.com/alwih/automation-api-java-rest-assured/actions/workflows/tests.yml)
+
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 7: data-driven and negative scenarios**. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
+The current phase is **Phase 8: continuous integration**. GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -16,6 +18,7 @@ The current phase is **Phase 7: data-driven and negative scenarios**. Scenario O
 | Cucumber PicoContainer | 8.0.4 | Shares scenario state between step classes |
 | JUnit Platform Suite | 6.1.3 | Test runner for the Cucumber engine |
 | Maven Failsafe | 3.6.1 | Runs the suite on `mvn verify` |
+| GitHub Actions | - | Runs the suite on push and pull request, keeps the Serenity report |
 | Serenity BDD | 5.4.2 | Test report, request and response logging (`SerenityRest`), environment settings |
 | JSON Schema Validator | 6.3.0 | Checks the shape of a response against a JSON schema |
 | Lombok | 1.18.48 | Models and entities without boilerplate code |
@@ -114,6 +117,14 @@ A result that differs (success or "does not exist") is a separate outline, so ea
 
 The write scenario `Create a post with a random title and text` (step `the client creates a random post for user number <n>`) gets its data from Datafaker (`data/PostData`). The values change on every run, so the scenario compares the answer with the title and text that the client sent. The request body of each run is in the Serenity report.
 
+### Continuous integration
+
+The workflow `.github/workflows/tests.yml` (name `Tests`) runs on every push to `main`, on every pull request and on demand.
+It sets up JDK 17 (Temurin) with the Maven cache, runs `mvn -B -ntp verify` and uploads `target/site/serenity/` as the artifact `serenity-report` (kept 14 days), also when a scenario fails. A failed scenario fails the job.
+
+Run a subset on demand: **Actions > Tests > Run workflow**, then enter a tag expression in the `tags` input, for example `@smoke` or `@posts and not @db`. An empty input runs every scenario.
+The scenarios call the public JSONPlaceholder API and need no secret.
+
 ### Report
 
 | File | Content |
@@ -149,6 +160,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
 ```
 .
 ├── pom.xml
+├── .github/workflows/tests.yml          # GitHub Actions: run scenarios, upload report
 └── src/test
     ├── java/com/automation/api
     │   ├── runners/CucumberTestSuite.java   # JUnit Platform suite
@@ -235,6 +247,7 @@ Project skills in `.claude/skills/`:
 | `add-endpoint` | Phase 4 | Add coverage for one endpoint: API class, model, schema, feature, steps |
 | `db-entity` | Phase 5 | Add a table to the test database: entity, repository, seed rows; check the database file |
 | `test-data` | Phase 7 | Scenario Outline and Examples rules, partitions, negative cases, Datafaker payloads |
+| `ci-workflow` | Phase 8 | GitHub Actions file, run with a tag filter, read a run and a failed run, find the report artifact |
 
 Project agents in `.claude/agents/`:
 
@@ -265,4 +278,4 @@ Project agents in `.claude/agents/`:
 | 5 | SQLite database layer with Hibernate and Lombok | Done |
 | 6 | API-to-database checks (GET, POST, PUT, DELETE) | Done |
 | 7 | Data-driven and negative scenarios | Done |
-| 8 | CI with GitHub Actions | Planned |
+| 8 | CI with GitHub Actions | Done |
