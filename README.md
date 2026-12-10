@@ -3,7 +3,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 6: API-to-database checks**. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
+The current phase is **Phase 7: data-driven and negative scenarios**. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -22,6 +22,7 @@ The current phase is **Phase 6: API-to-database checks**. A local SQLite databas
 | Hibernate ORM | 7.4.18.Final | Maps the database tables to Java entities |
 | Hibernate community dialects | 7.4.18.Final | SQLite dialect for Hibernate |
 | SQLite JDBC | 3.54.1.0 | File database for test data, no server needed |
+| Datafaker | 2.5.4 | Random post titles and texts for write scenarios |
 | AssertJ | 3.27.7 | Assertions |
 
 The library versions follow the Serenity BDD 5.4.x BOM.
@@ -98,6 +99,21 @@ Each database step adds the row it read or saved to the Serenity report as a `Te
 mvn verify -Dcucumber.filter.tags="@db"
 ```
 
+### Data-driven scenarios
+
+A `Scenario Outline` runs the same steps once for each row of its `Examples` table. Each row is one scenario in the report.
+A row stands for one partition of the data: the first number, a number in the middle of the range, the last number, and a number that does not exist. The key row of an outline sits in its own `Examples` block tagged `@smoke`.
+
+| Partition | Rows used |
+|-----------|-----------|
+| Middle and last record | post 50 and 100, user 5 and 10, comment 500 |
+| Unknown number | post 0, 101 and -1, user 0, 11 and -1, comment 0, 501 and -1 |
+| Valid query, empty result | posts of user 11, comments of post 101 |
+
+A result that differs (success or "does not exist") is a separate outline, so each outline proves one behavior.
+
+The write scenario `Create a post with a random title and text` (step `the client creates a random post for user number <n>`) gets its data from Datafaker (`data/PostData`). The values change on every run, so the scenario compares the answer with the title and text that the client sent. The request body of each run is in the Serenity report.
+
 ### Report
 
 | File | Content |
@@ -120,6 +136,13 @@ mvn serenity:aggregate serenity:reports
 | `@regression` | Every scenario of a feature |
 | `@posts`, `@users`, `@comments` | Resource under test |
 | `@db` | Scenario uses the test database |
+| `@negative` | Scenario expects a refusal ("does not exist") or an empty result |
+
+Run only the negative cases:
+
+```bash
+mvn verify -Dcucumber.filter.tags="@negative"
+```
 
 ## Project structure
 
@@ -133,7 +156,9 @@ mvn serenity:aggregate serenity:reports
     │   ├── client/                          # one class per API resource
     │   │   ├── ApiSpec.java                 # base URL and JSON settings for every request
     │   │   ├── PostsApi.java
-    │   │   └── UsersApi.java
+    │   │   ├── UsersApi.java
+    │   │   └── CommentsApi.java
+    │   ├── data/PostData.java               # Datafaker payloads
     │   ├── model/                           # Lombok models: Post, User, Comment
     │   ├── db/
     │   │   ├── HibernateUtil.java           # session factory, creates and fills the database
@@ -148,7 +173,7 @@ mvn serenity:aggregate serenity:reports
     └── resources
         ├── junit-platform.properties        # Cucumber glue, plugins, object factory, naming
         ├── serenity.conf                    # report settings, environments, database URL
-        ├── schemas/                         # JSON schemas: post.json, user.json
+        ├── schemas/                         # JSON schemas: post.json, user.json, comment.json
         ├── db/seed.sql                      # snapshot of users and posts
         └── features
             ├── posts/                       # get, create, update and delete posts
@@ -159,27 +184,38 @@ mvn serenity:aggregate serenity:reports
 
 ## Covered scenarios
 
-| Feature | Scenario | Endpoint |
-|---------|----------|----------|
-| Get posts | Get one post by number (`@smoke`) | `GET /posts/1` |
-| Get posts | Get all posts | `GET /posts` |
-| Get posts | Ask for a post that does not exist | `GET /posts/101` |
-| Create a post | Create a post (`@smoke`) | `POST /posts` |
-| Update a post | Replace all details of a post | `PUT /posts/1` |
-| Update a post | Change only the title of a post | `PATCH /posts/1` |
-| Delete a post | Delete a post | `DELETE /posts/1` |
-| Get comments | Get the comments of a post (`@smoke`) | `GET /posts/1/comments` |
-| Get users | Get one user by number (`@smoke`) | `GET /users/1` |
-| Get users | Get all users | `GET /users` |
-| Get users | Ask for a user that does not exist | `GET /users/11` |
-| Check the test database | Count the users and posts in the test database (`@smoke`) | - |
-| Check the test database | Read one user from the test database | - |
-| Check the test database | Read one post from the test database | - |
-| Compare the system with the test database | A user from the system matches the test database (`@smoke`) | `GET /users/1` |
-| Compare the system with the test database | A post from the system matches the test database | `GET /posts/1` |
-| Compare the system with the test database | Save a new post in the test database | `POST /posts` |
-| Compare the system with the test database | Save a changed post in the test database | `PUT /posts/1` |
-| Compare the system with the test database | Remove a deleted post from the test database | `DELETE /posts/1` |
+A row of an outline is one scenario in the report: 50 scenarios in total, 6 with `@smoke`.
+
+| Feature | Scenario | Rows | Endpoint |
+|---------|----------|------|----------|
+| Get posts | Get one post by number (`@smoke`) | - | `GET /posts/1` |
+| Get posts | Get all posts | - | `GET /posts` |
+| Get posts | Get a post by number with its author | posts 50, 100 | `GET /posts/{n}` |
+| Get posts | Each user has 10 posts | users 1, 5, 10 | `GET /posts?userId={n}` |
+| Get posts | The system returns no posts for a user that does not exist (`@negative`) | user 11 | `GET /posts?userId=11` |
+| Get posts | The system says a post with an unknown number does not exist (`@negative`) | 0, 101, -1 | `GET /posts/{n}` |
+| Create a post | Create a post (`@smoke`) | - | `POST /posts` |
+| Create a post | Create a post with a random title and text | users 1, 10 | `POST /posts` |
+| Update a post | Replace all details of a post | - | `PUT /posts/1` |
+| Update a post | Change only the title of a post | 3 titles | `PATCH /posts/1` |
+| Update a post | The system says a post that does not exist cannot be replaced (`@negative`) | post 101 | `PUT /posts/101` |
+| Delete a post | Delete a post | - | `DELETE /posts/1` |
+| Get comments | Each post has 5 comments (`@smoke` on post 1) | posts 1, 50, 100 | `GET /posts/{n}/comments` |
+| Get comments | Get one comment by number | comments 1, 500 | `GET /comments/{n}` |
+| Get comments | The system returns no comments for a post that does not exist (`@negative`) | post 101 | `GET /posts/101/comments` |
+| Get comments | The system says a comment with an unknown number does not exist (`@negative`) | 0, 501, -1 | `GET /comments/{n}` |
+| Get users | Get all users | - | `GET /users` |
+| Get users | Get a user by number (`@smoke` on user 1) | users 1, 5, 10 | `GET /users/{n}` |
+| Get users | The system says a user with an unknown number does not exist (`@negative`) | 0, 11, -1 | `GET /users/{n}` |
+| Check the test database | Count the users and posts in the test database (`@smoke`) | - | - |
+| Check the test database | Read a user from the test database | users 1, 10 | - |
+| Check the test database | The test database has no user number 11 (`@negative`) | user 11 | - |
+| Check the test database | Read one post from the test database | - | - |
+| Compare the system with the test database | A user from the system matches the test database (`@smoke` on user 1) | users 1, 5, 10 | `GET /users/{n}` |
+| Compare the system with the test database | A post from the system matches the test database | posts 1, 50, 100 | `GET /posts/{n}` |
+| Compare the system with the test database | Save a new post in the test database | - | `POST /posts` |
+| Compare the system with the test database | Save a changed post in the test database | - | `PUT /posts/1` |
+| Compare the system with the test database | Remove a deleted post from the test database | - | `DELETE /posts/1` |
 
 JSONPlaceholder does not save writes: it answers as if the write worked. The write scenarios check the answer itself, not a later read.
 
@@ -198,6 +234,7 @@ Project skills in `.claude/skills/`:
 | `serenity-report` | Phase 3 | Build, open and read the Serenity report; find the request and response of a failed step |
 | `add-endpoint` | Phase 4 | Add coverage for one endpoint: API class, model, schema, feature, steps |
 | `db-entity` | Phase 5 | Add a table to the test database: entity, repository, seed rows; check the database file |
+| `test-data` | Phase 7 | Scenario Outline and Examples rules, partitions, negative cases, Datafaker payloads |
 
 Project agents in `.claude/agents/`:
 
@@ -205,7 +242,7 @@ Project agents in `.claude/agents/`:
 |-------|-----|
 | `qa-automation-engineer` | Designs test cases, writes Cucumber scenarios and Rest Assured step definitions, runs the scenarios |
 | `test-failure-triage` | Read-only: reads the Serenity report, the test database and the live API, and says whether a failure comes from the API, the test data or the test code (Phase 6) |
-| `feature-reviewer` | Read-only review of `.feature` files: plain language for non-technical readers, Gherkin structure, test design, step-definition fit |
+| `feature-reviewer` | Read-only review of `.feature` files: plain language for non-technical readers, Gherkin structure, Outline and Examples checks, test design, step-definition fit |
 
 `caveman` and `ponytail` are small local versions of community skills. The official plugins can be installed in Claude Code with:
 
@@ -227,5 +264,5 @@ Project agents in `.claude/agents/`:
 | 4 | API client layer, Lombok models, JSON schema checks, CRUD scenarios | Done |
 | 5 | SQLite database layer with Hibernate and Lombok | Done |
 | 6 | API-to-database checks (GET, POST, PUT, DELETE) | Done |
-| 7 | Data-driven and negative scenarios | Planned |
+| 7 | Data-driven and negative scenarios | Done |
 | 8 | CI with GitHub Actions | Planned |
