@@ -266,16 +266,3 @@ Project agents in `.claude/agents/`:
 ```bash
 /plugin marketplace add DietrichGebert/ponytail
 ```
-
-## Roadmap
-
-| Phase | Scope | Status |
-|-------|-------|--------|
-| 1 | Bootstrap: Maven, Rest Assured, Cucumber CLI | Done |
-| 2 | JUnit Platform test runner, tags | Done |
-| 3 | Serenity BDD reports | Done |
-| 4 | API client layer, Lombok models, JSON schema checks, CRUD scenarios | Done |
-| 5 | SQLite database layer with Hibernate and Lombok | Done |
-| 6 | API-to-database checks (GET, POST, PUT, DELETE) | Done |
-| 7 | Data-driven and negative scenarios | Done |
-| 8 | CI with GitHub Actions | Done |
