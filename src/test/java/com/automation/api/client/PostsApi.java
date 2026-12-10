@@ -17,6 +17,10 @@ public class PostsApi {
         return given().spec(ApiSpec.REQUEST).get("/posts");
     }
 
+    public Response getPostsByUser(int userId) {
+        return given().spec(ApiSpec.REQUEST).queryParam("userId", userId).get("/posts");
+    }
+
     public Response createPost(Post post) {
         return given().spec(ApiSpec.REQUEST).body(post).post("/posts");
     }

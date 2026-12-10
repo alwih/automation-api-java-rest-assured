@@ -1,12 +1,22 @@
 package com.automation.api.steps;
 
 import com.automation.api.context.ScenarioContext;
+import com.automation.api.model.Comment;
+import com.automation.api.model.Post;
+import com.automation.api.model.User;
 import io.cucumber.java.en.Then;
+
+import java.util.Map;
 
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class CommonSteps {
+
+    private static final Map<String, Class<?>> LIST_TYPES = Map.of(
+            "posts", Post[].class,
+            "users", User[].class,
+            "comments", Comment[].class);
 
     private final ScenarioContext context;
 
@@ -19,15 +29,17 @@ public class CommonSteps {
         assertThat(context.getResponse().statusCode()).isEqualTo(200);
     }
 
-    @Then("the system says the post/user does not exist")
-    public void verifyNotFound() {
-        assertThat(context.getResponse().statusCode()).isEqualTo(404);
+    @Then("the system says the {word} does not exist")
+    public void verifyNotFound(String resource) {
+        assertThat(context.getResponse().statusCode()).as("status code for a %s that does not exist", resource).isEqualTo(404);
         assertThat(context.getResponse().asString()).isEqualTo("{}");
     }
 
-    @Then("the client gets {int} posts/users/comments")
-    public void verifyListSize(int expected) {
-        assertThat(context.getResponse().jsonPath().getList("$")).hasSize(expected);
+    @Then("the client gets {int} {word}")
+    public void verifyListSize(int expected, String resource) {
+        Class<?> listType = LIST_TYPES.get(resource);
+        assertThat(listType).as("list of %s: known resources are %s", resource, LIST_TYPES.keySet()).isNotNull();
+        assertThat((Object[]) context.getResponse().as(listType)).hasSize(expected);
     }
 
     @Then("the {word} has all agreed details")

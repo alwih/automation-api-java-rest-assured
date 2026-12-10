@@ -2,6 +2,7 @@ package com.automation.api.steps;
 
 import com.automation.api.client.PostsApi;
 import com.automation.api.context.ScenarioContext;
+import com.automation.api.data.PostData;
 import com.automation.api.model.Post;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -25,6 +26,11 @@ public class PostSteps {
         context.setResponse(postsApi.getPost(id));
     }
 
+    @When("the client requests the posts of user number {int}")
+    public void requestPostsOfUser(int userId) {
+        context.setResponse(postsApi.getPostsByUser(userId));
+    }
+
     @When("the client requests all posts")
     public void requestAllPosts() {
         context.setResponse(postsApi.getPosts());
@@ -33,6 +39,12 @@ public class PostSteps {
     @When("the client creates this post:")
     public void createPost(Map<String, String> post) {
         context.setResponse(postsApi.createPost(toPost(post)));
+    }
+
+    @When("the client creates a random post for user number {int}")
+    public void createRandomPost(int userId) {
+        context.setSentPost(PostData.randomPost(userId));
+        context.setResponse(postsApi.createPost(context.getSentPost()));
     }
 
     @When("the client replaces post number {int} with this post:")
@@ -65,6 +77,7 @@ public class PostSteps {
     @Given("the client has deleted post number {int}")
     public void hasDeletedPost(int id) {
         deletePost(id);
+        verifyStatus(200);
     }
 
     @Then("the system accepts the new post")
@@ -82,6 +95,13 @@ public class PostSteps {
         assertThat(post().getUserId()).isEqualTo(userId);
     }
 
+    @Then("every post is written by user number {int}")
+    public void verifyEveryAuthor(int userId) {
+        assertThat(context.getResponse().as(Post[].class))
+                .isNotEmpty()
+                .allSatisfy(post -> assertThat(post.getUserId()).isEqualTo(userId));
+    }
+
     @Then("the post has a title")
     public void verifyHasTitle() {
         assertThat(post().getTitle()).isNotBlank();
@@ -90,6 +110,16 @@ public class PostSteps {
     @Then("the post title is {string}")
     public void verifyTitle(String title) {
         assertThat(post().getTitle()).isEqualTo(title);
+    }
+
+    @Then("the post title is the title the client sent")
+    public void verifySentTitle() {
+        assertThat(post().getTitle()).isEqualTo(context.getSentPost().getTitle());
+    }
+
+    @Then("the post text is the text the client sent")
+    public void verifySentText() {
+        assertThat(post().getBody()).isEqualTo(context.getSentPost().getBody());
     }
 
     @Then("the post text is {string}")

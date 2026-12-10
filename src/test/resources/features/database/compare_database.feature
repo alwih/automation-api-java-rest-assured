@@ -4,16 +4,31 @@ Feature: Compare the system with the test database
   The system does not keep changes, so the client saves its answers in the test database.
   The test database goes back to the starting copy before each scenario.
 
-  @smoke
-  Scenario: A user from the system matches the test database
-    When the client requests user number 1
+  Scenario Outline: A user from the system matches the test database
+    When the client requests user number <user number>
     Then the request succeeds
     And the user in the test database matches the system answer
 
-  Scenario: A post from the system matches the test database
-    When the client requests post number 1
+    @smoke
+    Examples: First user
+      | user number |
+      | 1           |
+
+    Examples: Middle and last user
+      | user number |
+      | 5           |
+      | 10          |
+
+  Scenario Outline: A post from the system matches the test database
+    When the client requests post number <post number>
     Then the request succeeds
     And the post in the test database matches the system answer
+
+    Examples:
+      | post number |
+      | 1           |
+      | 50          |
+      | 100         |
 
   Scenario: Save a new post in the test database
     Given the client has created this post:

@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Comment",
+  "type": "object",
+  "required": ["postId", "id", "name", "email", "body"],
+  "additionalProperties": false,
+  "properties": {
+    "postId": { "type": "integer", "minimum": 1 },
+    "id": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string" },
+    "email": { "type": "string" },
+    "body": { "type": "string" }
+  }
+}

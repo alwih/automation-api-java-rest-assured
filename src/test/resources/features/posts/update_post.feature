@@ -13,8 +13,23 @@ Feature: Update a post
     And the post title is "Updated title"
     And the post text is "Updated text"
 
-  Scenario: Change only the title of a post
-    When the client changes the title of post number 1 to "New title"
+  Scenario Outline: Change only the title of a post
+    When the client changes the title of post number 1 to "<title>"
     Then the request succeeds
-    And the post title is "New title"
+    And the post is number 1
+    And the post title is "<title>"
     And the post is written by user number 1
+
+    Examples:
+      | title         |
+      | New title     |
+      | X             |
+      | Café & crème  |
+
+  @negative
+  Scenario: The system says a post that does not exist cannot be replaced
+    When the client replaces post number 101 with this post:
+      | title       | Updated title |
+      | text        | Updated text  |
+      | user number | 1             |
+    Then the system says the post does not exist

@@ -96,6 +96,11 @@ public class DatabaseSteps {
         assertThat(context.getStoredUser().getEmail()).isEqualTo(email);
     }
 
+    @Then("no user is found in the test database")
+    public void verifyNoStoredUser() {
+        assertThat(context.getStoredUser()).isNull();
+    }
+
     @Then("the post in the test database is written by user number {int}")
     public void verifyStoredAuthor(int userId) {
         assertThat(context.getStoredPost()).isNotNull();
