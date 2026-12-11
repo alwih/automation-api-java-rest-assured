@@ -1,7 +1,9 @@
 package com.automation.api.steps;
 
 import com.automation.api.context.ScenarioContext;
+import com.automation.api.model.Album;
 import com.automation.api.model.Comment;
+import com.automation.api.model.Photo;
 import com.automation.api.model.Post;
 import com.automation.api.model.Todo;
 import com.automation.api.model.User;
@@ -18,7 +20,9 @@ public class CommonSteps {
             "posts", Post[].class,
             "users", User[].class,
             "comments", Comment[].class,
-            "todos", Todo[].class);
+            "todos", Todo[].class,
+            "albums", Album[].class,
+            "photos", Photo[].class);
 
     private final ScenarioContext context;
 
@@ -48,6 +52,12 @@ public class CommonSteps {
     public void verifyNumber(String resource, int id) {
         assertThat(LIST_TYPES).as("known resources").containsKey(resource + "s");
         assertThat(context.getResponse().jsonPath().<Integer>get("id")).as("number of the %s", resource).isEqualTo(id);
+    }
+
+    @Then("the {word} title is {string}")
+    public void verifyTitle(String resource, String title) {
+        assertThat(LIST_TYPES).as("known resources").containsKey(resource + "s");
+        assertThat(context.getResponse().jsonPath().getString("title")).as("title of the %s", resource).isEqualTo(title);
     }
 
     @Then("the {word} has all agreed details")

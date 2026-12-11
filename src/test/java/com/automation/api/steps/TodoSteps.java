@@ -53,11 +53,6 @@ public class TodoSteps {
         assertThat(todo().getUserId()).isEqualTo(userId);
     }
 
-    @Then("the todo title is {string}")
-    public void verifyTitle(String title) {
-        assertThat(todo().getTitle()).isEqualTo(title);
-    }
-
     @Then("the todo is {status}")
     public void verifyStatus(Boolean completed) {
         assertThat(todo().getCompleted()).isEqualTo(completed);

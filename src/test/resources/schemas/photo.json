@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Photo",
+  "type": "object",
+  "required": ["albumId", "id", "title", "url", "thumbnailUrl"],
+  "additionalProperties": false,
+  "properties": {
+    "albumId": { "type": "integer", "minimum": 1 },
+    "id": { "type": "integer", "minimum": 1 },
+    "title": { "type": "string" },
+    "url": { "type": "string", "minLength": 1 },
+    "thumbnailUrl": { "type": "string", "minLength": 1 }
+  }
+}
