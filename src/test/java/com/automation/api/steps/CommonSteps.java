@@ -42,6 +42,12 @@ public class CommonSteps {
         assertThat((Object[]) context.getResponse().as(listType)).hasSize(expected);
     }
 
+    @Then("the {word} is number {int}")
+    public void verifyNumber(String resource, int id) {
+        assertThat(LIST_TYPES).as("known resources").containsKey(resource + "s");
+        assertThat(context.getResponse().jsonPath().<Integer>get("id")).as("number of the %s", resource).isEqualTo(id);
+    }
+
     @Then("the {word} has all agreed details")
     public void verifySchema(String resource) {
         context.getResponse().then().body(matchesJsonSchemaInClasspath("schemas/" + resource + ".json"));

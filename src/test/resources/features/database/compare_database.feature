@@ -30,7 +30,7 @@ Feature: Compare the system with the test database
       | 50          |
       | 100         |
 
-  Scenario: Save a new post in the test database
+  Scenario: The test database holds one more post after a new post is saved
     Given the client has created this post:
       | title       | My first post |
       | text        | Hello world   |
@@ -39,7 +39,7 @@ Feature: Compare the system with the test database
     Then the test database now holds 101 posts
     And post number 101 in the test database has title "My first post"
 
-  Scenario: Save a changed post in the test database
+  Scenario: The test database holds the new title after a changed post is saved
     Given the client has replaced post number 1 with this post:
       | title       | Updated title |
       | text        | Updated text  |
@@ -48,7 +48,7 @@ Feature: Compare the system with the test database
     Then the test database now holds 100 posts
     And post number 1 in the test database has title "Updated title"
 
-  Scenario: Remove a deleted post from the test database
+  Scenario: The test database holds one post less after a deleted post is removed
     Given the client has deleted post number 1
     When the client removes post number 1 from the test database
     Then the test database now holds 99 posts

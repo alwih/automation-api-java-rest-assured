@@ -3,12 +3,12 @@ Feature: Get users
   The client reads user profiles from the system.
   All agreed details of a user are the number, name, login name, email address, address, phone, website and company.
 
-  Scenario: Get all users
+  Scenario: The system returns all 10 users
     When the client requests all users
     Then the request succeeds
     And the client gets 10 users
 
-  Scenario Outline: Get a user by number
+  Scenario Outline: The system returns a user by number with login name and email address
     When the client requests user number <user number>
     Then the request succeeds
     And the user is number <user number>

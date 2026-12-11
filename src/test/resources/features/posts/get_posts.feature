@@ -3,26 +3,22 @@ Feature: Get posts
   The client reads blog posts from the system.
   All agreed details of a post are its number, author, title and text, and nothing more.
 
-  @smoke
-  Scenario: Get one post by number
-    When the client requests post number 1
-    Then the request succeeds
-    And the post is number 1
-    And the post is written by user number 1
-    And the post has a title
-    And the post has all agreed details
-
-  Scenario: Get all posts
+  Scenario: The system returns all 100 posts
     When the client requests all posts
     Then the request succeeds
     And the client gets 100 posts
 
-  Scenario Outline: Get a post by number with its author
+  Scenario Outline: The system returns a post by its number with its author
     When the client requests post number <post number>
     Then the request succeeds
     And the post is number <post number>
     And the post is written by user number <user number>
     And the post has all agreed details
+
+    @smoke
+    Examples: First post
+      | post number | user number |
+      | 1           | 1           |
 
     Examples: Middle and last post
       | post number | user number |

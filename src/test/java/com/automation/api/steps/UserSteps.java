@@ -27,11 +27,6 @@ public class UserSteps {
         context.setResponse(usersApi.getUsers());
     }
 
-    @Then("the user is number {int}")
-    public void verifyUserId(int id) {
-        assertThat(user().getId()).isEqualTo(id);
-    }
-
     @Then("the user login name is {string}")
     public void verifyUsername(String username) {
         assertThat(user().getUsername()).isEqualTo(username);

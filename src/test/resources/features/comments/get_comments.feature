@@ -19,7 +19,7 @@ Feature: Get comments
       | 50          |
       | 100         |
 
-  Scenario Outline: Get one comment by number
+  Scenario Outline: A comment found by its number belongs to its post
     When the client requests comment number <comment number>
     Then the request succeeds
     And the comment is number <comment number>
@@ -29,6 +29,7 @@ Feature: Get comments
     Examples:
       | comment number | post number |
       | 1              | 1           |
+      | 250            | 50          |
       | 500            | 100         |
 
   @negative

@@ -29,11 +29,6 @@ public class CommentSteps {
         context.setResponse(commentsApi.getComment(id));
     }
 
-    @Then("the comment is number {int}")
-    public void verifyCommentId(int id) {
-        assertThat(context.getResponse().as(Comment.class).getId()).isEqualTo(id);
-    }
-
     @Then("the comment belongs to post number {int}")
     public void verifyCommentPost(int postId) {
         assertThat(context.getResponse().as(Comment.class).getPostId()).isEqualTo(postId);

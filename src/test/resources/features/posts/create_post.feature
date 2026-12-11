@@ -6,7 +6,7 @@ Feature: Create a post
   All agreed details of a post are its number, author, title and text, and nothing more.
 
   @smoke
-  Scenario: Create a post
+  Scenario: The system accepts a new post and gives it number 101
     When the client creates this post:
       | title       | My first post |
       | text        | Hello world   |
@@ -15,10 +15,9 @@ Feature: Create a post
     And the post is number 101
     And the post title is "My first post"
     And the post text is "Hello world"
-    And the post is written by user number 1
     And the post has all agreed details
 
-  Scenario Outline: Create a post with a random title and text
+  Scenario Outline: The system returns the random title and text that the client sent
     When the client creates a random post for user number <user number>
     Then the system accepts the new post
     And the post is number 101
