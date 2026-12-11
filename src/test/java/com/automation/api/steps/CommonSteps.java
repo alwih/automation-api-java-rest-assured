@@ -1,7 +1,9 @@
 package com.automation.api.steps;
 
 import com.automation.api.context.ScenarioContext;
+import com.automation.api.model.Album;
 import com.automation.api.model.Comment;
+import com.automation.api.model.Photo;
 import com.automation.api.model.Post;
 import com.automation.api.model.Todo;
 import com.automation.api.model.User;
@@ -18,7 +20,9 @@ public class CommonSteps {
             "posts", Post[].class,
             "users", User[].class,
             "comments", Comment[].class,
-            "todos", Todo[].class);
+            "todos", Todo[].class,
+            "albums", Album[].class,
+            "photos", Photo[].class);
 
     private final ScenarioContext context;
 
