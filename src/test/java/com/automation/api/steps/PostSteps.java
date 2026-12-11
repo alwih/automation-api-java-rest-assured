@@ -97,11 +97,6 @@ public class PostSteps {
                 .allSatisfy(post -> assertThat(post.getUserId()).isEqualTo(userId));
     }
 
-    @Then("the post title is {string}")
-    public void verifyTitle(String title) {
-        assertThat(post().getTitle()).isEqualTo(title);
-    }
-
     @Then("the post title is the title the client sent")
     public void verifySentTitle() {
         assertThat(post().getTitle()).isEqualTo(context.getSentPost().getTitle());
