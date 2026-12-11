@@ -5,7 +5,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 9: scenario cleanup**. Scenario titles now name the outcome, and one shared step checks the number of a post, user or comment. Phase 8 added continuous integration: GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
+The current phase is **Phase 10: todos**. Scenarios read the todos of each user, filter them by status (done or not done) and mark a todo as done. Phase 9 renamed the scenario titles to name the outcome and added one shared step that checks the number of a post, user, comment or todo. Phase 8 added continuous integration: GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -145,7 +145,7 @@ mvn serenity:aggregate serenity:reports
 |-----|---------|
 | `@smoke` | Small set of key checks, fast feedback |
 | `@regression` | Every scenario of a feature |
-| `@posts`, `@users`, `@comments` | Resource under test |
+| `@posts`, `@users`, `@comments`, `@todos` | Resource under test |
 | `@db` | Scenario uses the test database |
 | `@negative` | Scenario expects a refusal ("does not exist") or an empty result |
 
@@ -169,9 +169,10 @@ mvn verify -Dcucumber.filter.tags="@negative"
     │   │   ├── ApiSpec.java                 # base URL and JSON settings for every request
     │   │   ├── PostsApi.java
     │   │   ├── UsersApi.java
-    │   │   └── CommentsApi.java
+    │   │   ├── CommentsApi.java
+    │   │   └── TodosApi.java
     │   ├── data/PostData.java               # Datafaker payloads
-    │   ├── model/                           # Lombok models: Post, User, Comment
+    │   ├── model/                           # Lombok models: Post, User, Comment, Todo
     │   ├── db/
     │   │   ├── HibernateUtil.java           # session factory, creates and fills the database
     │   │   ├── entity/                      # UserEntity, PostEntity
@@ -181,22 +182,24 @@ mvn verify -Dcucumber.filter.tags="@negative"
     │       ├── PostSteps.java
     │       ├── UserSteps.java
     │       ├── CommentSteps.java
+    │       ├── TodoSteps.java
     │       └── DatabaseSteps.java
     └── resources
         ├── junit-platform.properties        # Cucumber glue, plugins, object factory, naming
         ├── serenity.conf                    # report settings, environments, database URL
-        ├── schemas/                         # JSON schemas: post.json, user.json, comment.json
+        ├── schemas/                         # JSON schemas: post.json, user.json, comment.json, todo.json
         ├── db/seed.sql                      # snapshot of users and posts
         └── features
             ├── posts/                       # get, create, update and delete posts
             ├── users/get_users.feature
             ├── comments/get_comments.feature
+            ├── todos/                       # get_todos, update_todo
             └── database/                    # check_database, compare_database
 ```
 
 ## Covered scenarios
 
-A row of an outline is one scenario in the report: 54 scenarios in total, 6 with `@smoke`.
+A row of an outline is one scenario in the report: 70 scenarios in total, 8 with `@smoke`.
 
 | Feature | Scenario | Rows | Endpoint |
 |---------|----------|------|----------|
@@ -218,6 +221,12 @@ A row of an outline is one scenario in the report: 54 scenarios in total, 6 with
 | Get users | The system returns all 10 users | - | `GET /users` |
 | Get users | The system returns a user by number with login name and email address (`@smoke` on user 1) | users 1, 5, 10 | `GET /users/{n}` |
 | Get users | The system says a user with an unknown number does not exist (`@negative`) | 0, 11, -1 | `GET /users/{n}` |
+| Get todos | The system returns a todo by its number with its user and title (`@smoke` on todo 1) | todos 1, 100, 200 | `GET /todos/{n}` |
+| Get todos | Each user has 20 todos | users 1, 5, 10 | `GET /users/{n}/todos` |
+| Get todos | The system returns only the todos of a user with the asked status | users 1, 10 x done, not done | `GET /todos?userId={n}&completed={b}` |
+| Get todos | The system returns no todos for a user that does not exist (`@negative`) | user 11 | `GET /users/11/todos` |
+| Get todos | The system says a todo with an unknown number does not exist (`@negative`) | 0, 201, -1 | `GET /todos/{n}` |
+| Update a todo | The system returns the todo with the new status and its other details unchanged (`@smoke` on todo 1) | todo 1 done, todo 4 not done | `PATCH /todos/{n}` |
 | Check the test database | The test database starts with 10 users and 100 posts (`@smoke`) | - | - |
 | Check the test database | The test database holds the login name and email address of a user | users 1, 5, 10 | - |
 | Check the test database | The test database has no user number 11 (`@negative`) | user 11 | - |
@@ -252,6 +261,7 @@ Project agents in `.claude/agents/`:
 
 | Agent | Use |
 |-------|-----|
+| `api-explorer` | Read-only: probes one endpoint with curl and gives the partition table (counts, first and last number, unknown number, empty results, quirks) before scenarios are written (Phase 10) |
 | `qa-automation-engineer` | Designs test cases, writes Cucumber scenarios and Rest Assured step definitions, runs the scenarios |
 | `test-failure-triage` | Read-only: reads the Serenity report, the test database and the live API, and says whether a failure comes from the API, the test data or the test code (Phase 6) |
 | `feature-reviewer` | Read-only review of `.feature` files: plain language for non-technical readers, titles that name the outcome, Gherkin structure, Outline and Examples checks, test design, step-definition fit |
