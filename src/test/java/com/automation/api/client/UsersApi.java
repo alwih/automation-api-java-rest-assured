@@ -13,4 +13,8 @@ public class UsersApi {
     public Response getUsers() {
         return given().spec(ApiSpec.REQUEST).get("/users");
     }
+
+    public Response getTodos(int userId) {
+        return given().spec(ApiSpec.REQUEST).get("/users/{id}/todos", userId);
+    }
 }
