@@ -5,7 +5,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 8: continuous integration**. GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
+The current phase is **Phase 9: scenario cleanup**. Scenario titles now name the outcome, and one shared step checks the number of a post, user or comment. Phase 8 added continuous integration: GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -63,7 +63,7 @@ mvn verify -Dcucumber.filter.tags="@users and not @smoke"
 Run one scenario by name (regular expression):
 
 ```bash
-mvn verify -Dcucumber.filter.name="^Get all users$"
+mvn verify -Dcucumber.filter.name="^The system returns all 10 users$"
 ```
 
 Failsafe counts the scenarios that a filter leaves out as "Skipped".
@@ -90,9 +90,9 @@ JSONPlaceholder does not keep writes. The test database plays the part of the sy
 | Scenario | API call | Database action | Check |
 |----------|----------|-----------------|-------|
 | A user / a post matches the test database | `GET` | - | the row equals the API answer, field by field |
-| Save a new post | `POST /posts` | insert the answer | 101 posts, post 101 has the title that was sent |
-| Save a changed post | `PUT /posts/1` | update the row with the answer | still 100 posts, post 1 has the new title |
-| Remove a deleted post | `DELETE /posts/1` | delete the row only when the API confirms (200, empty body) | 99 posts, post 1 is gone |
+| One more post after a new post is saved | `POST /posts` | insert the answer | 101 posts, post 101 has the title that was sent |
+| New title after a changed post is saved | `PUT /posts/1` | update the row with the answer | still 100 posts, post 1 has the new title |
+| One post less after a deleted post is removed | `DELETE /posts/1` | delete the row only when the API confirms (200, empty body) | 99 posts, post 1 is gone |
 
 The checks of the write scenarios use the data the scenario sent, not the answer that was saved, so a wrong API answer fails the scenario.
 
@@ -115,7 +115,7 @@ A row stands for one partition of the data: the first number, a number in the mi
 
 A result that differs (success or "does not exist") is a separate outline, so each outline proves one behavior.
 
-The write scenario `Create a post with a random title and text` (step `the client creates a random post for user number <n>`) gets its data from Datafaker (`data/PostData`). The values change on every run, so the scenario compares the answer with the title and text that the client sent. The request body of each run is in the Serenity report.
+The write scenario `The system returns the random title and text that the client sent` (step `the client creates a random post for user number <n>`) gets its data from Datafaker (`data/PostData`). The values change on every run, so the scenario compares the answer with the title and text that the client sent. The request body of each run is in the Serenity report.
 
 ### Continuous integration
 
@@ -196,38 +196,37 @@ mvn verify -Dcucumber.filter.tags="@negative"
 
 ## Covered scenarios
 
-A row of an outline is one scenario in the report: 50 scenarios in total, 6 with `@smoke`.
+A row of an outline is one scenario in the report: 54 scenarios in total, 6 with `@smoke`.
 
 | Feature | Scenario | Rows | Endpoint |
 |---------|----------|------|----------|
-| Get posts | Get one post by number (`@smoke`) | - | `GET /posts/1` |
-| Get posts | Get all posts | - | `GET /posts` |
-| Get posts | Get a post by number with its author | posts 50, 100 | `GET /posts/{n}` |
+| Get posts | The system returns all 100 posts | - | `GET /posts` |
+| Get posts | The system returns a post by its number with its author (`@smoke` on post 1) | posts 1, 50, 100 | `GET /posts/{n}` |
 | Get posts | Each user has 10 posts | users 1, 5, 10 | `GET /posts?userId={n}` |
 | Get posts | The system returns no posts for a user that does not exist (`@negative`) | user 11 | `GET /posts?userId=11` |
 | Get posts | The system says a post with an unknown number does not exist (`@negative`) | 0, 101, -1 | `GET /posts/{n}` |
-| Create a post | Create a post (`@smoke`) | - | `POST /posts` |
-| Create a post | Create a post with a random title and text | users 1, 10 | `POST /posts` |
-| Update a post | Replace all details of a post | - | `PUT /posts/1` |
-| Update a post | Change only the title of a post | 3 titles | `PATCH /posts/1` |
+| Create a post | The system accepts a new post and gives it number 101 (`@smoke`) | - | `POST /posts` |
+| Create a post | The system returns the random title and text that the client sent | users 1, 10 | `POST /posts` |
+| Update a post | The system returns the post with all details replaced | - | `PUT /posts/1` |
+| Update a post | The system returns the post with only the title changed | 3 titles | `PATCH /posts/1` |
 | Update a post | The system says a post that does not exist cannot be replaced (`@negative`) | post 101 | `PUT /posts/101` |
-| Delete a post | Delete a post | - | `DELETE /posts/1` |
+| Delete a post | The system accepts the delete of a post and returns no post details | - | `DELETE /posts/1` |
 | Get comments | Each post has 5 comments (`@smoke` on post 1) | posts 1, 50, 100 | `GET /posts/{n}/comments` |
-| Get comments | Get one comment by number | comments 1, 500 | `GET /comments/{n}` |
+| Get comments | A comment found by its number belongs to its post | comments 1, 250, 500 | `GET /comments/{n}` |
 | Get comments | The system returns no comments for a post that does not exist (`@negative`) | post 101 | `GET /posts/101/comments` |
 | Get comments | The system says a comment with an unknown number does not exist (`@negative`) | 0, 501, -1 | `GET /comments/{n}` |
-| Get users | Get all users | - | `GET /users` |
-| Get users | Get a user by number (`@smoke` on user 1) | users 1, 5, 10 | `GET /users/{n}` |
+| Get users | The system returns all 10 users | - | `GET /users` |
+| Get users | The system returns a user by number with login name and email address (`@smoke` on user 1) | users 1, 5, 10 | `GET /users/{n}` |
 | Get users | The system says a user with an unknown number does not exist (`@negative`) | 0, 11, -1 | `GET /users/{n}` |
-| Check the test database | Count the users and posts in the test database (`@smoke`) | - | - |
-| Check the test database | Read a user from the test database | users 1, 10 | - |
+| Check the test database | The test database starts with 10 users and 100 posts (`@smoke`) | - | - |
+| Check the test database | The test database holds the login name and email address of a user | users 1, 5, 10 | - |
 | Check the test database | The test database has no user number 11 (`@negative`) | user 11 | - |
-| Check the test database | Read one post from the test database | - | - |
+| Check the test database | The test database holds the author of a post | posts 1, 50, 100 | - |
 | Compare the system with the test database | A user from the system matches the test database (`@smoke` on user 1) | users 1, 5, 10 | `GET /users/{n}` |
 | Compare the system with the test database | A post from the system matches the test database | posts 1, 50, 100 | `GET /posts/{n}` |
-| Compare the system with the test database | Save a new post in the test database | - | `POST /posts` |
-| Compare the system with the test database | Save a changed post in the test database | - | `PUT /posts/1` |
-| Compare the system with the test database | Remove a deleted post from the test database | - | `DELETE /posts/1` |
+| Compare the system with the test database | The test database holds one more post after a new post is saved | - | `POST /posts` |
+| Compare the system with the test database | The test database holds the new title after a changed post is saved | - | `PUT /posts/1` |
+| Compare the system with the test database | The test database holds one post less after a deleted post is removed | - | `DELETE /posts/1` |
 
 JSONPlaceholder does not save writes: it answers as if the write worked. The write scenarios check the answer itself, not a later read.
 
@@ -255,7 +254,13 @@ Project agents in `.claude/agents/`:
 |-------|-----|
 | `qa-automation-engineer` | Designs test cases, writes Cucumber scenarios and Rest Assured step definitions, runs the scenarios |
 | `test-failure-triage` | Read-only: reads the Serenity report, the test database and the live API, and says whether a failure comes from the API, the test data or the test code (Phase 6) |
-| `feature-reviewer` | Read-only review of `.feature` files: plain language for non-technical readers, Gherkin structure, Outline and Examples checks, test design, step-definition fit |
+| `feature-reviewer` | Read-only review of `.feature` files: plain language for non-technical readers, titles that name the outcome, Gherkin structure, Outline and Examples checks, test design, step-definition fit |
+
+Project hooks in `.claude/settings.json`:
+
+| Hook | Added in | Use |
+|------|----------|-----|
+| `feature-lint` | Phase 9 | After each edit of a `.feature` file: flags status codes, HTTP words, URLs and JSON in steps, and reminds to run `feature-reviewer` |
 
 `caveman` and `ponytail` are small local versions of community skills. The official plugins can be installed in Claude Code with:
 
