@@ -3,6 +3,7 @@ package com.automation.api.steps;
 import com.automation.api.context.ScenarioContext;
 import com.automation.api.model.Comment;
 import com.automation.api.model.Post;
+import com.automation.api.model.Todo;
 import com.automation.api.model.User;
 import io.cucumber.java.en.Then;
 
@@ -16,7 +17,8 @@ public class CommonSteps {
     private static final Map<String, Class<?>> LIST_TYPES = Map.of(
             "posts", Post[].class,
             "users", User[].class,
-            "comments", Comment[].class);
+            "comments", Comment[].class,
+            "todos", Todo[].class);
 
     private final ScenarioContext context;
 
