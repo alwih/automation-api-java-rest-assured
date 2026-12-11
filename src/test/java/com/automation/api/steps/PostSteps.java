@@ -85,11 +85,6 @@ public class PostSteps {
         assertThat(context.getResponse().statusCode()).isEqualTo(201);
     }
 
-    @Then("the post is number {int}")
-    public void verifyPostId(int id) {
-        assertThat(post().getId()).isEqualTo(id);
-    }
-
     @Then("the post is written by user number {int}")
     public void verifyAuthor(int userId) {
         assertThat(post().getUserId()).isEqualTo(userId);
@@ -100,11 +95,6 @@ public class PostSteps {
         assertThat(context.getResponse().as(Post[].class))
                 .isNotEmpty()
                 .allSatisfy(post -> assertThat(post.getUserId()).isEqualTo(userId));
-    }
-
-    @Then("the post has a title")
-    public void verifyHasTitle() {
-        assertThat(post().getTitle()).isNotBlank();
     }
 
     @Then("the post title is {string}")
