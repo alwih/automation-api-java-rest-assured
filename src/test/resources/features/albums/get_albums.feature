@@ -26,6 +26,7 @@ Feature: Get albums
     Then the request succeeds
     And the client gets 10 albums
     And every album belongs to user number <user number>
+    And every album has all agreed details
 
     Examples:
       | user number |

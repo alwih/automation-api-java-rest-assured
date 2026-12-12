@@ -26,6 +26,7 @@ Feature: Get todos
     Then the request succeeds
     And the client gets 20 todos
     And every todo belongs to user number <user number>
+    And every todo has all agreed details
 
     Examples:
       | user number |

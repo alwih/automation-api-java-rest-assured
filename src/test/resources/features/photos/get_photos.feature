@@ -26,6 +26,7 @@ Feature: Get photos
     Then the request succeeds
     And the client gets 50 photos
     And every photo belongs to album number <album number>
+    And every photo has all agreed details
 
     Examples:
       | album number |

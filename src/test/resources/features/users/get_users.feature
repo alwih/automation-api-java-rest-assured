@@ -7,6 +7,7 @@ Feature: Get users
     When the client requests all users
     Then the request succeeds
     And the client gets 10 users
+    And every user has all agreed details
 
   Scenario Outline: The system returns a user by number with login name and email address
     When the client requests user number <user number>
