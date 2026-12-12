@@ -2,11 +2,17 @@ package com.automation.api.steps;
 
 import com.automation.api.context.ScenarioContext;
 import com.automation.api.db.HibernateUtil;
+import com.automation.api.db.entity.CommentEntity;
 import com.automation.api.db.entity.PostEntity;
+import com.automation.api.db.entity.TodoEntity;
 import com.automation.api.db.entity.UserEntity;
+import com.automation.api.db.repository.CommentRepository;
 import com.automation.api.db.repository.PostRepository;
+import com.automation.api.db.repository.TodoRepository;
 import com.automation.api.db.repository.UserRepository;
+import com.automation.api.model.Comment;
 import com.automation.api.model.Post;
+import com.automation.api.model.Todo;
 import com.automation.api.model.User;
 import io.cucumber.java.AfterAll;
 import io.cucumber.java.Before;
@@ -23,6 +29,8 @@ public class DatabaseSteps {
     private final ScenarioContext context;
     private final UserRepository userRepository = new UserRepository();
     private final PostRepository postRepository = new PostRepository();
+    private final CommentRepository commentRepository = new CommentRepository();
+    private final TodoRepository todoRepository = new TodoRepository();
 
     public DatabaseSteps(ScenarioContext context) {
         this.context = context;
@@ -38,11 +46,13 @@ public class DatabaseSteps {
         HibernateUtil.close();
     }
 
-    @When("the client counts the users and posts in the test database")
+    @When("the client counts what the test database holds")
     public void countRecords() {
         context.setRecordCounts(Map.of(
                 "users", userRepository.count(),
-                "posts", postRepository.count()));
+                "posts", postRepository.count(),
+                "comments", commentRepository.count(),
+                "todos", todoRepository.count()));
     }
 
     @When("the client reads user number {int} from the test database")
@@ -127,6 +137,22 @@ public class DatabaseSteps {
         Post answer = context.getResponse().as(Post.class);
         PostEntity row = recordRow(postRepository.findById(answer.getId()));
         assertThat(row).as("post number %d in the test database", answer.getId()).isNotNull();
+        assertThat(answer).usingRecursiveComparison().isEqualTo(row);
+    }
+
+    @Then("the comment in the test database matches the system answer")
+    public void verifyCommentMatchesAnswer() {
+        Comment answer = context.getResponse().as(Comment.class);
+        CommentEntity row = recordRow(commentRepository.findById(answer.getId()));
+        assertThat(row).as("comment number %d in the test database", answer.getId()).isNotNull();
+        assertThat(answer).usingRecursiveComparison().isEqualTo(row);
+    }
+
+    @Then("the todo in the test database matches the system answer")
+    public void verifyTodoMatchesAnswer() {
+        Todo answer = context.getResponse().as(Todo.class);
+        TodoEntity row = recordRow(todoRepository.findById(answer.getId()));
+        assertThat(row).as("todo number %d in the test database", answer.getId()).isNotNull();
         assertThat(answer).usingRecursiveComparison().isEqualTo(row);
     }
 

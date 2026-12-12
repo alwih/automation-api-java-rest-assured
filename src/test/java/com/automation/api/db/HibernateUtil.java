@@ -1,6 +1,8 @@
 package com.automation.api.db;
 
+import com.automation.api.db.entity.CommentEntity;
 import com.automation.api.db.entity.PostEntity;
+import com.automation.api.db.entity.TodoEntity;
 import com.automation.api.db.entity.UserEntity;
 import net.serenitybdd.model.environment.EnvironmentSpecificConfiguration;
 import net.thucydides.model.environment.SystemEnvironmentVariables;
@@ -24,6 +26,8 @@ public final class HibernateUtil {
             sessionFactory = new Configuration()
                     .addAnnotatedClass(UserEntity.class)
                     .addAnnotatedClass(PostEntity.class)
+                    .addAnnotatedClass(CommentEntity.class)
+                    .addAnnotatedClass(TodoEntity.class)
                     .setProperty("hibernate.connection.driver_class", "org.sqlite.JDBC")
                     .setProperty("hibernate.connection.url", dbUrl())
                     .setProperty("hibernate.dialect", SQLiteDialect.class.getName())
