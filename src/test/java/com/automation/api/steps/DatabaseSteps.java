@@ -38,7 +38,7 @@ public class DatabaseSteps {
         HibernateUtil.close();
     }
 
-    @When("the client counts the users and posts in the test database")
+    @When("the client counts what the test database holds")
     public void countRecords() {
         context.setRecordCounts(Map.of(
                 "users", userRepository.count(),

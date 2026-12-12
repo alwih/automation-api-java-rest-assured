@@ -6,7 +6,7 @@ Feature: Check the test database
 
   @smoke
   Scenario: The test database starts with 10 users and 100 posts
-    When the client counts the users and posts in the test database
+    When the client counts what the test database holds
     Then the test database holds 10 users
     And the test database holds 100 posts
 
