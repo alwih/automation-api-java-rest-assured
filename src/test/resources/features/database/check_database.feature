@@ -1,14 +1,16 @@
 @db @regression
 Feature: Check the test database
-  The test database holds a copy of the users and posts of the system.
+  The test database holds a copy of the users, posts, comments and todos of the system.
   The test database goes back to the starting copy before each scenario.
   Later checks compare the answers of the system with this copy.
 
   @smoke
-  Scenario: The test database starts with 10 users and 100 posts
+  Scenario: The test database starts with 10 users, 100 posts, 500 comments and 200 todos
     When the client counts what the test database holds
     Then the test database holds 10 users
     And the test database holds 100 posts
+    And the test database holds 500 comments
+    And the test database holds 200 todos
 
   Scenario Outline: The test database holds the login name and email address of a user
     When the client reads user number <user number> from the test database

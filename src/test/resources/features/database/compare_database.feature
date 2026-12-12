@@ -1,6 +1,6 @@
 @db @regression
 Feature: Compare the system with the test database
-  The test database holds a copy of the users and posts of the system.
+  The test database holds a copy of the users, posts, comments and todos of the system.
   The system does not keep changes, so the client saves its answers in the test database.
   The test database goes back to the starting copy before each scenario.
 
@@ -29,6 +29,37 @@ Feature: Compare the system with the test database
       | 1           |
       | 50          |
       | 100         |
+
+  Scenario Outline: A comment from the system matches the test database
+    When the client requests comment number <comment number>
+    Then the request succeeds
+    And the comment in the test database matches the system answer
+
+    @smoke
+    Examples: First comment
+      | comment number |
+      | 1              |
+
+    Examples: Middle and last comment
+      | comment number |
+      | 250            |
+      | 500            |
+
+  Scenario Outline: A todo from the system matches the test database
+    When the client requests todo number <todo number>
+    Then the request succeeds
+    And the todo is <status>
+    And the todo in the test database matches the system answer
+
+    Examples: First, middle and last todo
+      | todo number | status   |
+      | 1           | not done |
+      | 100         | not done |
+      | 200         | not done |
+
+    Examples: A todo that is done
+      | todo number | status |
+      | 4           | done   |
 
   Scenario: The test database holds one more post after a new post is saved
     Given the client has created this post:
