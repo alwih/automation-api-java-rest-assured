@@ -1,5 +1,6 @@
 package com.automation.api.steps;
 
+import com.automation.api.client.ApiSpec;
 import com.automation.api.context.ScenarioContext;
 import com.automation.api.model.Album;
 import com.automation.api.model.Comment;
@@ -63,5 +64,17 @@ public class CommonSteps {
     @Then("the {word} has all agreed details")
     public void verifySchema(String resource) {
         context.getResponse().then().body(matchesJsonSchemaInClasspath("schemas/" + resource + ".json"));
+    }
+
+    @Then("the system answers in the agreed data format")
+    public void verifyJsonContentType() {
+        assertThat(context.getResponse().contentType()).as("content type of the answer").startsWith("application/json");
+    }
+
+    @Then("the system answers within the time limit")
+    public void verifyResponseTime() {
+        assertThat(context.getResponse().time())
+                .as("answer time in ms, limit api.max.response.ms = %d", ApiSpec.MAX_RESPONSE_MS)
+                .isLessThanOrEqualTo(ApiSpec.MAX_RESPONSE_MS);
     }
 }
