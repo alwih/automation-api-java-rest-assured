@@ -5,7 +5,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 12: comments and todos in the test database**. The test database now also holds the 500 comments and 200 todos of JSONPlaceholder, and scenarios compare a comment and a todo from the API with the database row. Phase 11 added albums and photos: scenarios read the albums of each user and the photos of each album, the first, middle and last album and photo, and unknown numbers. Phase 10 added todos: the todos of each user, filtered by status (done or not done), and marking a todo as done. Phase 9 renamed the scenario titles to name the outcome and added one shared step that checks the number of a post, user, comment or todo. Phase 8 added continuous integration: GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
+The current phase is **Phase 13: contract checks**. Every item of a list answer is checked against the schema of one item, and `@contract` scenarios check that each kind of answer (read, list, add, change, remove, unknown number) comes in JSON and within a response time limit set per environment in `serenity.conf`. Phase 12 added comments and todos to the test database: it also holds the 500 comments and 200 todos of JSONPlaceholder, and scenarios compare a comment and a todo from the API with the database row. Phase 11 added albums and photos: scenarios read the albums of each user and the photos of each album, the first, middle and last album and photo, and unknown numbers. Phase 10 added todos: the todos of each user, filtered by status (done or not done), and marking a todo as done. Phase 9 renamed the scenario titles to name the outcome and added one shared step that checks the number of a post, user, comment or todo. Phase 8 added continuous integration: GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -79,6 +79,8 @@ Select another environment by name, for example a local [json-server](https://gi
 mvn verify -Denvironment=local
 ```
 
+The same file sets the response time limit for the `@contract` scenarios: `api.max.response.ms` (3000 ms) in the `all` block applies to every environment. An environment block can set its own value.
+
 ### Test database
 
 The scenarios tagged `@db` use a SQLite file database: `target/jsonplaceholder.db`.
@@ -147,6 +149,7 @@ mvn serenity:aggregate serenity:reports
 | `@regression` | Every scenario of a feature |
 | `@posts`, `@users`, `@comments`, `@todos`, `@albums`, `@photos` | Resource under test |
 | `@db` | Scenario uses the test database |
+| `@contract` | Scenario checks the data format or the response time of an answer |
 | `@negative` | Scenario expects a refusal ("does not exist") or an empty result |
 
 Run only the negative cases:
@@ -166,7 +169,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
     │   ├── runners/CucumberTestSuite.java   # JUnit Platform suite
     │   ├── context/ScenarioContext.java     # state shared between step classes
     │   ├── client/                          # one class per API resource
-    │   │   ├── ApiSpec.java                 # base URL and JSON settings for every request
+    │   │   ├── ApiSpec.java                 # base URL, JSON settings and response time limit
     │   │   ├── PostsApi.java
     │   │   ├── UsersApi.java
     │   │   ├── CommentsApi.java
@@ -180,7 +183,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
     │   │   ├── entity/                      # UserEntity, PostEntity, CommentEntity, TodoEntity
     │   │   └── repository/                  # UserRepository, PostRepository, CommentRepository, TodoRepository
     │   └── steps/                           # step definitions
-    │       ├── CommonSteps.java             # result, number, title, list size and schema checks
+    │       ├── CommonSteps.java             # result, number, title, list size, schema, data format and time checks
     │       ├── PostSteps.java
     │       ├── UserSteps.java
     │       ├── CommentSteps.java
@@ -190,7 +193,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
     │       └── DatabaseSteps.java
     └── resources
         ├── junit-platform.properties        # Cucumber glue, plugins, object factory, naming
-        ├── serenity.conf                    # report settings, environments, database URL
+        ├── serenity.conf                    # report settings, environments, database URL, time limit
         ├── schemas/                         # JSON schemas: post, user, comment, todo, album, photo
         ├── db/seed.sql                      # snapshot of users, posts, comments and todos
         └── features
@@ -200,12 +203,13 @@ mvn verify -Dcucumber.filter.tags="@negative"
             ├── todos/                       # get_todos, update_todo
             ├── albums/get_albums.feature
             ├── photos/get_photos.feature
-            └── database/                    # check_database, compare_database
+            ├── database/                    # check_database, compare_database
+            └── contract/check_answers.feature   # data format and response time
 ```
 
 ## Covered scenarios
 
-A row of an outline is one scenario in the report: 97 scenarios in total, 11 with `@smoke`.
+A row of an outline is one scenario in the report: 109 scenarios in total, 13 with `@smoke`. The list scenarios (all posts, all users, and the items of a user, post or album) also check every item of the list against its schema.
 
 | Feature | Scenario | Rows | Endpoint |
 |---------|----------|------|----------|
@@ -252,6 +256,8 @@ A row of an outline is one scenario in the report: 97 scenarios in total, 11 wit
 | Compare the system with the test database | The test database holds one more post after a new post is saved | - | `POST /posts` |
 | Compare the system with the test database | The test database holds the new title after a changed post is saved | - | `PUT /posts/1` |
 | Compare the system with the test database | The test database holds one post less after a deleted post is removed | - | `DELETE /posts/1` |
+| Data format and speed of the system answers | The system answers in the agreed data format (`@smoke` on post 1, `@negative` on the unknown rows) | post 1, all users, add, change, remove, post 101, posts of user 11 | `GET`, `POST`, `PATCH`, `DELETE` on posts and users |
+| Data format and speed of the system answers | The system answers within the time limit (`@smoke` on post 1) | post 1, all posts, add, change, remove | `GET /posts/1`, `GET /posts`, `POST /posts`, `PATCH /posts/1`, `DELETE /posts/1` |
 
 JSONPlaceholder does not save writes: it answers as if the write worked. The write scenarios check the answer itself, not a later read.
 
@@ -273,6 +279,7 @@ Project skills in `.claude/skills/`:
 | `test-data` | Phase 7 | Scenario Outline and Examples rules, partitions, negative cases, Datafaker payloads |
 | `ci-workflow` | Phase 8 | GitHub Actions file, run with a tag filter, read a run and a failed run, find the report artifact |
 | `coverage-map` | Phase 11 | Endpoint x method coverage from the API calls in the Serenity report, compared with the JSONPlaceholder routes |
+| `contract-check` | Phase 13 | Data format, response time limit per environment and list schema checks; how to prove a check fails |
 
 Project agents in `.claude/agents/`:
 
