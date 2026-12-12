@@ -8,6 +8,7 @@ Feature: Get comments
     Then the request succeeds
     And the client gets 5 comments
     And every comment belongs to post number <post number>
+    And every comment has all agreed details
 
     @smoke
     Examples: First post

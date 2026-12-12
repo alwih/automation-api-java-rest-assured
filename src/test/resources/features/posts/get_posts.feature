@@ -7,6 +7,7 @@ Feature: Get posts
     When the client requests all posts
     Then the request succeeds
     And the client gets 100 posts
+    And every post has all agreed details
 
   Scenario Outline: The system returns a post by its number with its author
     When the client requests post number <post number>
@@ -30,6 +31,7 @@ Feature: Get posts
     Then the request succeeds
     And the client gets 10 posts
     And every post is written by user number <user number>
+    And every post has all agreed details
 
     Examples:
       | user number |
