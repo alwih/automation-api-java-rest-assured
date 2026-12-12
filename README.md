@@ -289,18 +289,6 @@ Project hooks in `.claude/settings.json`:
 |------|----------|-----|
 | `feature-lint` | Phase 9 | After each edit of a `.feature` file: flags status codes, HTTP words, URLs and JSON in steps, and reminds to run `feature-reviewer` |
 
-MCP server (local scope, not in the repository):
-
-| Server | Added in | Use |
-|--------|----------|-----|
-| `sqlite` | Phase 12 | Read-only access to `target/jsonplaceholder.db` through [`mcp-alchemy`](https://github.com/runekaagaard/mcp-alchemy). SQLite opens the file with `mode=ro`, so every write is refused. Used by `db-entity` and `test-failure-triage` |
-
-```bash
-claude mcp add -s local sqlite -e DB_URL='sqlite:///file:<absolute path>/target/jsonplaceholder.db?mode=ro&uri=true' -e DB_ENGINE_OPTIONS='{"pool_recycle": 0}' -- uvx mcp-alchemy==2026.10.15.202659
-```
-
-The file exists after the first `@db` run. `pool_recycle` 0 opens a new connection for each query, so the server reads the new file after `mvn clean`.
-
 `caveman` and `ponytail` are small local versions of community skills. The official plugins can be installed in Claude Code with:
 
 ```bash
