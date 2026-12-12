@@ -5,7 +5,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 11: albums and photos**. Scenarios read the albums of each user and the photos of each album, the first, middle and last album and photo, and unknown numbers. Phase 10 added todos: the todos of each user, filtered by status (done or not done), and marking a todo as done. Phase 9 renamed the scenario titles to name the outcome and added one shared step that checks the number of a post, user, comment or todo. Phase 8 added continuous integration: GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
+The current phase is **Phase 12: comments and todos in the test database**. The test database now also holds the 500 comments and 200 todos of JSONPlaceholder, and scenarios compare a comment and a todo from the API with the database row. Phase 11 added albums and photos: scenarios read the albums of each user and the photos of each album, the first, middle and last album and photo, and unknown numbers. Phase 10 added todos: the todos of each user, filtered by status (done or not done), and marking a todo as done. Phase 9 renamed the scenario titles to name the outcome and added one shared step that checks the number of a post, user, comment or todo. Phase 8 added continuous integration: GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -82,14 +82,14 @@ mvn verify -Denvironment=local
 ### Test database
 
 The scenarios tagged `@db` use a SQLite file database: `target/jsonplaceholder.db`.
-On the first database step of a run, Hibernate creates the tables from the entities and loads `src/test/resources/db/seed.sql`, a snapshot of the 10 users and 100 posts of JSONPlaceholder.
+On the first database step of a run, Hibernate creates the tables from the entities and loads `src/test/resources/db/seed.sql`, a snapshot of the 10 users, 100 posts, 500 comments and 200 todos of JSONPlaceholder.
 Before every `@db` scenario, a hook deletes all rows and loads the snapshot again, so each scenario starts from the same data.
 
 JSONPlaceholder does not keep writes. The test database plays the part of the system that keeps the data:
 
 | Scenario | API call | Database action | Check |
 |----------|----------|-----------------|-------|
-| A user / a post matches the test database | `GET` | - | the row equals the API answer, field by field |
+| A user, post, comment or todo matches the test database | `GET` | - | the row equals the API answer, field by field |
 | One more post after a new post is saved | `POST /posts` | insert the answer | 101 posts, post 101 has the title that was sent |
 | New title after a changed post is saved | `PUT /posts/1` | update the row with the answer | still 100 posts, post 1 has the new title |
 | One post less after a deleted post is removed | `DELETE /posts/1` | delete the row only when the API confirms (200, empty body) | 99 posts, post 1 is gone |
@@ -177,8 +177,8 @@ mvn verify -Dcucumber.filter.tags="@negative"
     │   ├── model/                           # Lombok models: Post, User, Comment, Todo, Album, Photo
     │   ├── db/
     │   │   ├── HibernateUtil.java           # session factory, creates and fills the database
-    │   │   ├── entity/                      # UserEntity, PostEntity
-    │   │   └── repository/                  # UserRepository, PostRepository
+    │   │   ├── entity/                      # UserEntity, PostEntity, CommentEntity, TodoEntity
+    │   │   └── repository/                  # UserRepository, PostRepository, CommentRepository, TodoRepository
     │   └── steps/                           # step definitions
     │       ├── CommonSteps.java             # result, number, title, list size and schema checks
     │       ├── PostSteps.java
@@ -192,7 +192,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
         ├── junit-platform.properties        # Cucumber glue, plugins, object factory, naming
         ├── serenity.conf                    # report settings, environments, database URL
         ├── schemas/                         # JSON schemas: post, user, comment, todo, album, photo
-        ├── db/seed.sql                      # snapshot of users and posts
+        ├── db/seed.sql                      # snapshot of users, posts, comments and todos
         └── features
             ├── posts/                       # get, create, update and delete posts
             ├── users/get_users.feature
@@ -205,7 +205,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
 
 ## Covered scenarios
 
-A row of an outline is one scenario in the report: 90 scenarios in total, 10 with `@smoke`.
+A row of an outline is one scenario in the report: 97 scenarios in total, 11 with `@smoke`.
 
 | Feature | Scenario | Rows | Endpoint |
 |---------|----------|------|----------|
@@ -241,12 +241,14 @@ A row of an outline is one scenario in the report: 90 scenarios in total, 10 wit
 | Get photos | Each album has 50 photos | albums 1, 50, 100 | `GET /albums/{n}/photos` |
 | Get photos | The system returns no photos for an album that does not exist (`@negative`) | album 101 | `GET /albums/101/photos` |
 | Get photos | The system says a photo with an unknown number does not exist (`@negative`) | 0, 5001, -1 | `GET /photos/{n}` |
-| Check the test database | The test database starts with 10 users and 100 posts (`@smoke`) | - | - |
+| Check the test database | The test database starts with 10 users, 100 posts, 500 comments and 200 todos (`@smoke`) | - | - |
 | Check the test database | The test database holds the login name and email address of a user | users 1, 5, 10 | - |
 | Check the test database | The test database has no user number 11 (`@negative`) | user 11 | - |
 | Check the test database | The test database holds the author of a post | posts 1, 50, 100 | - |
 | Compare the system with the test database | A user from the system matches the test database (`@smoke` on user 1) | users 1, 5, 10 | `GET /users/{n}` |
 | Compare the system with the test database | A post from the system matches the test database | posts 1, 50, 100 | `GET /posts/{n}` |
+| Compare the system with the test database | A comment from the system matches the test database (`@smoke` on comment 1) | comments 1, 250, 500 | `GET /comments/{n}` |
+| Compare the system with the test database | A todo from the system matches the test database | todos 1, 100, 200 not done, todo 4 done | `GET /todos/{n}` |
 | Compare the system with the test database | The test database holds one more post after a new post is saved | - | `POST /posts` |
 | Compare the system with the test database | The test database holds the new title after a changed post is saved | - | `PUT /posts/1` |
 | Compare the system with the test database | The test database holds one post less after a deleted post is removed | - | `DELETE /posts/1` |
