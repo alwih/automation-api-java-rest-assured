@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Every night at 01:00 UTC (08:00 WIB), on main only
+    - cron: '0 1 * * *'
   workflow_dispatch:
     inputs:
       tags:
@@ -23,6 +26,8 @@ jobs:
     name: Run scenarios
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      pages-artifact: ${{ steps.pages-artifact.outcome }}
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
@@ -44,6 +49,26 @@ jobs:
             mvn -B -ntp verify
           fi
 
+      - name: Write the scenario counts to the job summary
+        if: always()
+        shell: python3 {0}
+        run: |
+          import os, xml.etree.ElementTree as ET
+          path = "target/failsafe-reports/failsafe-summary.xml"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write("## Scenarios\n\n")
+              if not os.path.exists(path):
+                  out.write("No scenario ran: the build stopped before the scenarios (see the log).\n")
+                  raise SystemExit
+              root = ET.parse(path).getroot()
+              n = {k: int(root.findtext(k) or 0) for k in ("completed", "failures", "errors", "skipped")}
+              passed = n["completed"] - n["failures"] - n["errors"] - n["skipped"]
+              out.write("| Total | Passed | Failed | Errors | Skipped |\n|---|---|---|---|---|\n")
+              out.write(f"| {n['completed']} | {passed} | {n['failures']} | {n['errors']} | {n['skipped']} |\n\n")
+              if n["skipped"]:
+                  out.write("Skipped also counts the scenarios that the tag filter left out.\n\n")
+              out.write("Full report: artifact `serenity-report` of this run.\n")
+
       - name: Upload the Serenity report
         if: always()
         uses: actions/upload-artifact@v4
@@ -52,3 +77,35 @@ jobs:
           path: target/site/serenity/
           if-no-files-found: warn
           retention-days: 14
+
+      # Only main publishes the report: a push to main and the nightly run
+      - name: Prepare the single-page report for GitHub Pages
+        if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') && hashFiles('target/site/serenity/serenity-summary.html') != ''
+        run: |
+          mkdir -p target/pages
+          cp target/site/serenity/serenity-summary.html target/pages/index.html
+
+      - name: Upload the GitHub Pages artifact
+        id: pages-artifact
+        if: always() && hashFiles('target/pages/index.html') != ''
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/pages/
+
+  publish-report:
+    name: Publish the report to GitHub Pages
+    needs: verify
+    # Also when a scenario failed: the page then shows the failure
+    if: always() && needs.verify.outputs.pages-artifact == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the report
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -5,7 +5,7 @@
 API test automation project for the public [JSONPlaceholder](https://jsonplaceholder.typicode.com) API.
 
 The project grows in small phases. Each phase adds one capability and updates this file.
-The current phase is **Phase 13: contract checks**. Every item of a list answer is checked against the schema of one item, and `@contract` scenarios check that each kind of answer (read, list, add, change, remove, unknown number) comes in JSON and within a response time limit set per environment in `serenity.conf`. Phase 12 added comments and todos to the test database: it also holds the 500 comments and 200 todos of JSONPlaceholder, and scenarios compare a comment and a todo from the API with the database row. Phase 11 added albums and photos: scenarios read the albums of each user and the photos of each album, the first, middle and last album and photo, and unknown numbers. Phase 10 added todos: the todos of each user, filtered by status (done or not done), and marking a todo as done. Phase 9 renamed the scenario titles to name the outcome and added one shared step that checks the number of a post, user, comment or todo. Phase 8 added continuous integration: GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
+The current phase is **Phase 16: nightly CI and report page**. GitHub Actions also runs every scenario each night, writes the scenario counts to the job summary, and publishes the single-page report of `main` on [GitHub Pages](https://alwih.github.io/automation-api-java-rest-assured/). Phase 15 added code quality checks: Spotless checks the Java format in `mvn verify`, Maven Enforcer checks the Java and Maven versions, and Dependabot opens update pull requests. Phase 14 made the scenarios run in parallel (4 threads), with the test database scenarios one at a time. Phase 13 added contract checks. Every item of a list answer is checked against the schema of one item, and `@contract` scenarios check that each kind of answer (read, list, add, change, remove, unknown number) comes in JSON and within a response time limit set per environment in `serenity.conf`. Phase 12 added comments and todos to the test database: it also holds the 500 comments and 200 todos of JSONPlaceholder, and scenarios compare a comment and a todo from the API with the database row. Phase 11 added albums and photos: scenarios read the albums of each user and the photos of each album, the first, middle and last album and photo, and unknown numbers. Phase 10 added todos: the todos of each user, filtered by status (done or not done), and marking a todo as done. Phase 9 renamed the scenario titles to name the outcome and added one shared step that checks the number of a post, user, comment or todo. Phase 8 added continuous integration: GitHub Actions runs every scenario on each push to `main` and on each pull request, and keeps the Serenity report as a download. Phase 7 added data-driven and negative scenarios. Scenario Outlines run the same steps with several rows of data, Datafaker builds random post payloads, and `@negative` scenarios cover numbers out of range and empty results. A local SQLite database, built with Hibernate and Lombok entities, holds a snapshot of the JSONPlaceholder users and posts. Scenarios compare API answers with database rows, and save created, changed and deleted posts in the database. Step definitions call API classes, responses map to Lombok models, and JSON schemas check the shape of responses. Serenity BDD builds an HTML report with the request and response of every API call.
 
 ## Tech stack
 
@@ -146,8 +146,11 @@ The write scenario `The system returns the random title and text that the client
 
 ### Continuous integration
 
-The workflow `.github/workflows/tests.yml` (name `Tests`) runs on every push to `main`, on every pull request and on demand.
+The workflow `.github/workflows/tests.yml` (name `Tests`) runs on every push to `main`, on every pull request, every night at 01:00 UTC on `main`, and on demand.
 It sets up JDK 17 (Temurin) with the Maven cache, runs `mvn -B -ntp verify` and uploads `target/site/serenity/` as the artifact `serenity-report` (kept 14 days), also when a scenario fails. A failed scenario fails the job.
+The job summary of each run shows the number of scenarios: total, passed, failed, errors and skipped (from `target/failsafe-reports/failsafe-summary.xml`).
+
+A push to `main` and the nightly run also publish the single-page report (`serenity-summary.html`) on GitHub Pages: https://alwih.github.io/automation-api-java-rest-assured/. The page shows the last run of `main`, also when a scenario failed. Pull requests publish nothing. The second job `publish-report` deploys the page; only that job has the `pages: write` and `id-token: write` permissions. The repository setting **Settings > Pages > Source** must be **GitHub Actions**.
 
 Run a subset on demand: **Actions > Tests > Run workflow**, then enter a tag expression in the `tags` input, for example `@smoke` or `@posts and not @db`. An empty input runs every scenario.
 The scenarios call the public JSONPlaceholder API and need no secret.
@@ -159,7 +162,7 @@ Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for Mave
 | File | Content |
 |------|---------|
 | `target/site/serenity/index.html` | Full report: results by feature and tag, steps, request and response of every API call |
-| `target/site/serenity/serenity-summary.html` | Single-page summary |
+| `target/site/serenity/serenity-summary.html` | Single-page summary (the last run of `main` is on [GitHub Pages](https://alwih.github.io/automation-api-java-rest-assured/)) |
 
 Step definitions send requests with `SerenityRest.given()`, so each request and response is shown under its step.
 Rebuild the report from the last run without running the scenarios again:
@@ -190,7 +193,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
 ```
 .
 ├── pom.xml
-├── .github/workflows/tests.yml          # GitHub Actions: run scenarios, upload report
+├── .github/workflows/tests.yml          # GitHub Actions: run scenarios (also nightly), job summary, report artifact, GitHub Pages
 ├── .github/dependabot.yml               # Weekly Maven and Actions update pull requests
 └── src/test
     ├── java/com/automation/api
