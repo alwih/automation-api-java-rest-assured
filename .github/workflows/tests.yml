@@ -26,6 +26,8 @@ jobs:
     name: Run scenarios
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      pages-artifact: ${{ steps.pages-artifact.outcome }}
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
@@ -75,3 +77,35 @@ jobs:
           path: target/site/serenity/
           if-no-files-found: warn
           retention-days: 14
+
+      # Only main publishes the report: a push to main and the nightly run
+      - name: Prepare the single-page report for GitHub Pages
+        if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') && hashFiles('target/site/serenity/serenity-summary.html') != ''
+        run: |
+          mkdir -p target/pages
+          cp target/site/serenity/serenity-summary.html target/pages/index.html
+
+      - name: Upload the GitHub Pages artifact
+        id: pages-artifact
+        if: always() && hashFiles('target/pages/index.html') != ''
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/pages/
+
+  publish-report:
+    name: Publish the report to GitHub Pages
+    needs: verify
+    # Also when a scenario failed: the page then shows the failure
+    if: always() && needs.verify.outputs.pages-artifact == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the report
+        id: deployment
+        uses: actions/deploy-pages@v5
