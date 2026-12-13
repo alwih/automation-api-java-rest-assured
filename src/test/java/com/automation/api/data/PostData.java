@@ -11,8 +11,7 @@ public final class PostData {
 
     private static final ThreadLocal<Faker> FAKER = ThreadLocal.withInitial(Faker::new);
 
-    private PostData() {
-    }
+    private PostData() {}
 
     public static Post randomPost(int userId) {
         return Post.builder()

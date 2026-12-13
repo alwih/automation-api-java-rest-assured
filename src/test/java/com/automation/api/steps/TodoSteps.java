@@ -1,5 +1,7 @@
 package com.automation.api.steps;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.automation.api.client.TodosApi;
 import com.automation.api.client.UsersApi;
 import com.automation.api.context.ScenarioContext;
@@ -7,10 +9,7 @@ import com.automation.api.model.Todo;
 import io.cucumber.java.ParameterType;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-
 import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 public class TodoSteps {
 
@@ -60,12 +59,16 @@ public class TodoSteps {
 
     @Then("every todo belongs to user number {int}")
     public void verifyEveryOwner(int userId) {
-        assertThat(todos()).isNotEmpty().allSatisfy(todo -> assertThat(todo.getUserId()).isEqualTo(userId));
+        assertThat(todos())
+                .isNotEmpty()
+                .allSatisfy(todo -> assertThat(todo.getUserId()).isEqualTo(userId));
     }
 
     @Then("every todo is {status}")
     public void verifyEveryStatus(Boolean completed) {
-        assertThat(todos()).isNotEmpty().allSatisfy(todo -> assertThat(todo.getCompleted()).isEqualTo(completed));
+        assertThat(todos())
+                .isNotEmpty()
+                .allSatisfy(todo -> assertThat(todo.getCompleted()).isEqualTo(completed));
     }
 
     private Todo todo() {

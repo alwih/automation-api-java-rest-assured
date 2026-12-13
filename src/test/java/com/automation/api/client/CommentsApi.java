@@ -1,8 +1,8 @@
 package com.automation.api.client;
 
-import io.restassured.response.Response;
-
 import static net.serenitybdd.rest.SerenityRest.given;
+
+import io.restassured.response.Response;
 
 public class CommentsApi {
 

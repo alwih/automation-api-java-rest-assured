@@ -1,5 +1,7 @@
 package com.automation.api.steps;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.automation.api.client.PostsApi;
 import com.automation.api.context.ScenarioContext;
 import com.automation.api.data.PostData;
@@ -7,10 +9,7 @@ import com.automation.api.model.Post;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-
 import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 public class PostSteps {
 
@@ -118,7 +117,9 @@ public class PostSteps {
     }
 
     private void verifyStatus(int expected) {
-        assertThat(context.getResponse().statusCode()).as("status code of the system answer").isEqualTo(expected);
+        assertThat(context.getResponse().statusCode())
+                .as("status code of the system answer")
+                .isEqualTo(expected);
     }
 
     private Post post() {

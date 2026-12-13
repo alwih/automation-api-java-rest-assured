@@ -4,10 +4,9 @@ import com.automation.api.db.entity.PostEntity;
 import com.automation.api.db.entity.UserEntity;
 import com.automation.api.model.Post;
 import io.restassured.response.Response;
+import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
-
-import java.util.Map;
 
 /**
  * State shared between step classes of one scenario.

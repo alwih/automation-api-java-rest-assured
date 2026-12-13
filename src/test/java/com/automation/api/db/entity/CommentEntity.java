@@ -23,10 +23,13 @@ import lombok.ToString;
 public class CommentEntity {
     @Id
     private Integer id;
+
     @Column(name = "post_id")
     private Integer postId;
+
     private String name;
     private String email;
+
     @Column(length = 2000)
     private String body;
 }

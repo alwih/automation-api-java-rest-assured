@@ -23,8 +23,10 @@ import lombok.ToString;
 public class TodoEntity {
     @Id
     private Integer id;
+
     @Column(name = "user_id")
     private Integer userId;
+
     private String title;
     private Boolean completed;
 }
