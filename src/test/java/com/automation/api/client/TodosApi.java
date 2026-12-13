@@ -1,10 +1,9 @@
 package com.automation.api.client;
 
-import io.restassured.response.Response;
-
-import java.util.Map;
-
 import static net.serenitybdd.rest.SerenityRest.given;
+
+import io.restassured.response.Response;
+import java.util.Map;
 
 public class TodosApi {
 

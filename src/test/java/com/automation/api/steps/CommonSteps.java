@@ -1,5 +1,9 @@
 package com.automation.api.steps;
 
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchema;
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.automation.api.client.ApiSpec;
 import com.automation.api.context.ScenarioContext;
 import com.automation.api.model.Album;
@@ -11,13 +15,8 @@ import com.automation.api.model.User;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.cucumber.java.en.Then;
-
 import java.io.IOException;
 import java.util.Map;
-
-import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchema;
-import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
-import static org.assertj.core.api.Assertions.assertThat;
 
 public class CommonSteps {
 
@@ -44,27 +43,35 @@ public class CommonSteps {
 
     @Then("the system says the {word} does not exist")
     public void verifyNotFound(String resource) {
-        assertThat(context.getResponse().statusCode()).as("status code for a %s that does not exist", resource).isEqualTo(404);
+        assertThat(context.getResponse().statusCode())
+                .as("status code for a %s that does not exist", resource)
+                .isEqualTo(404);
         assertThat(context.getResponse().asString()).isEqualTo("{}");
     }
 
     @Then("the client gets {int} {word}")
     public void verifyListSize(int expected, String resource) {
         Class<?> listType = LIST_TYPES.get(resource);
-        assertThat(listType).as("list of %s: known resources are %s", resource, LIST_TYPES.keySet()).isNotNull();
+        assertThat(listType)
+                .as("list of %s: known resources are %s", resource, LIST_TYPES.keySet())
+                .isNotNull();
         assertThat((Object[]) context.getResponse().as(listType)).hasSize(expected);
     }
 
     @Then("the {word} is number {int}")
     public void verifyNumber(String resource, int id) {
         assertThat(LIST_TYPES).as("known resources").containsKey(resource + "s");
-        assertThat(context.getResponse().jsonPath().<Integer>get("id")).as("number of the %s", resource).isEqualTo(id);
+        assertThat(context.getResponse().jsonPath().<Integer>get("id"))
+                .as("number of the %s", resource)
+                .isEqualTo(id);
     }
 
     @Then("the {word} title is {string}")
     public void verifyTitle(String resource, String title) {
         assertThat(LIST_TYPES).as("known resources").containsKey(resource + "s");
-        assertThat(context.getResponse().jsonPath().getString("title")).as("title of the %s", resource).isEqualTo(title);
+        assertThat(context.getResponse().jsonPath().getString("title"))
+                .as("title of the %s", resource)
+                .isEqualTo(title);
     }
 
     @Then("the {word} has all agreed details")
@@ -90,7 +97,9 @@ public class CommonSteps {
 
     @Then("the system answers in the agreed data format")
     public void verifyJsonContentType() {
-        assertThat(context.getResponse().contentType()).as("content type of the answer").startsWith("application/json");
+        assertThat(context.getResponse().contentType())
+                .as("content type of the answer")
+                .startsWith("application/json");
     }
 
     @Then("the system answers within the time limit")

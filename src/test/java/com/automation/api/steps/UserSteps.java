@@ -1,12 +1,12 @@
 package com.automation.api.steps;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.automation.api.client.UsersApi;
 import com.automation.api.context.ScenarioContext;
 import com.automation.api.model.User;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 public class UserSteps {
 

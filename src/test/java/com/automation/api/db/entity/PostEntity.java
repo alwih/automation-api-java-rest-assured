@@ -23,9 +23,12 @@ import lombok.ToString;
 public class PostEntity {
     @Id
     private Integer id;
+
     @Column(name = "user_id")
     private Integer userId;
+
     private String title;
+
     @Column(length = 2000)
     private String body;
 }

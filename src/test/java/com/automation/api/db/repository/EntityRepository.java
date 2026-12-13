@@ -30,8 +30,9 @@ public abstract class EntityRepository<T> {
     }
 
     public long count() {
-        return HibernateUtil.sessionFactory().fromSession(session -> session
-                .createSelectionQuery("select count(*) from " + entityClass.getSimpleName(), Long.class)
-                .getSingleResult());
+        return HibernateUtil.sessionFactory()
+                .fromSession(session -> session.createSelectionQuery(
+                                "select count(*) from " + entityClass.getSimpleName(), Long.class)
+                        .getSingleResult());
     }
 }

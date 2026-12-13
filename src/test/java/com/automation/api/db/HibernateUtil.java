@@ -18,8 +18,7 @@ public final class HibernateUtil {
 
     private static SessionFactory sessionFactory;
 
-    private HibernateUtil() {
-    }
+    private HibernateUtil() {}
 
     public static synchronized SessionFactory sessionFactory() {
         if (sessionFactory == null) {
@@ -45,8 +44,10 @@ public final class HibernateUtil {
      */
     public static synchronized void reset() {
         SessionFactory factory = sessionFactory();
-        factory.inTransaction(session -> factory.getMetamodel().getEntities().forEach(entity ->
-                session.createMutationQuery("delete from " + entity.getName()).executeUpdate()));
+        factory.inTransaction(session -> factory.getMetamodel()
+                .getEntities()
+                .forEach(entity -> session.createMutationQuery("delete from " + entity.getName())
+                        .executeUpdate()));
         factory.getSchemaManager().populate();
     }
 

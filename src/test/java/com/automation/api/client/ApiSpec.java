@@ -20,8 +20,7 @@ public final class ApiSpec {
 
     public static final long MAX_RESPONSE_MS = Long.parseLong(setting("api.max.response.ms"));
 
-    private ApiSpec() {
-    }
+    private ApiSpec() {}
 
     private static String baseUrl() {
         return setting("api.base.url");

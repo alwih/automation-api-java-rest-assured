@@ -1,5 +1,7 @@
 package com.automation.api.steps;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.automation.api.context.ScenarioContext;
 import com.automation.api.db.HibernateUtil;
 import com.automation.api.db.entity.CommentEntity;
@@ -18,11 +20,8 @@ import io.cucumber.java.AfterAll;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import net.serenitybdd.core.Serenity;
-
 import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import net.serenitybdd.core.Serenity;
 
 public class DatabaseSteps {
 
@@ -79,7 +78,8 @@ public class DatabaseSteps {
     /** Removes the row only when the system answer confirms the delete: status 200 and an empty body. */
     @When("the client removes post number {int} from the test database")
     public void removePost(int id) {
-        if (context.getResponse().statusCode() == 200 && "{}".equals(context.getResponse().asString())) {
+        if (context.getResponse().statusCode() == 200
+                && "{}".equals(context.getResponse().asString())) {
             postRepository.deleteById(id);
         }
     }
@@ -128,7 +128,9 @@ public class DatabaseSteps {
     public void verifyUserMatchesAnswer() {
         User answer = context.getResponse().as(User.class);
         UserEntity row = recordRow(userRepository.findById(answer.getId()));
-        assertThat(row).as("user number %d in the test database", answer.getId()).isNotNull();
+        assertThat(row)
+                .as("user number %d in the test database", answer.getId())
+                .isNotNull();
         assertThat(answer).usingRecursiveComparison().isEqualTo(row);
     }
 
@@ -136,7 +138,9 @@ public class DatabaseSteps {
     public void verifyPostMatchesAnswer() {
         Post answer = context.getResponse().as(Post.class);
         PostEntity row = recordRow(postRepository.findById(answer.getId()));
-        assertThat(row).as("post number %d in the test database", answer.getId()).isNotNull();
+        assertThat(row)
+                .as("post number %d in the test database", answer.getId())
+                .isNotNull();
         assertThat(answer).usingRecursiveComparison().isEqualTo(row);
     }
 
@@ -144,7 +148,9 @@ public class DatabaseSteps {
     public void verifyCommentMatchesAnswer() {
         Comment answer = context.getResponse().as(Comment.class);
         CommentEntity row = recordRow(commentRepository.findById(answer.getId()));
-        assertThat(row).as("comment number %d in the test database", answer.getId()).isNotNull();
+        assertThat(row)
+                .as("comment number %d in the test database", answer.getId())
+                .isNotNull();
         assertThat(answer).usingRecursiveComparison().isEqualTo(row);
     }
 
@@ -152,7 +158,9 @@ public class DatabaseSteps {
     public void verifyTodoMatchesAnswer() {
         Todo answer = context.getResponse().as(Todo.class);
         TodoEntity row = recordRow(todoRepository.findById(answer.getId()));
-        assertThat(row).as("todo number %d in the test database", answer.getId()).isNotNull();
+        assertThat(row)
+                .as("todo number %d in the test database", answer.getId())
+                .isNotNull();
         assertThat(answer).usingRecursiveComparison().isEqualTo(row);
     }
 
@@ -163,9 +171,7 @@ public class DatabaseSteps {
 
     /** Adds the row to the Serenity report as evidence of the step. */
     private static <T> T recordRow(T row) {
-        Serenity.recordReportData().asEvidence()
-                .withTitle("Test database row")
-                .andContents(String.valueOf(row));
+        Serenity.recordReportData().asEvidence().withTitle("Test database row").andContents(String.valueOf(row));
         return row;
     }
 }

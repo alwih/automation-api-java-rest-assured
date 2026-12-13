@@ -1,11 +1,10 @@
 package com.automation.api.client;
 
+import static net.serenitybdd.rest.SerenityRest.given;
+
 import com.automation.api.model.Post;
 import io.restassured.response.Response;
-
 import java.util.Map;
-
-import static net.serenitybdd.rest.SerenityRest.given;
 
 public class PostsApi {
 
