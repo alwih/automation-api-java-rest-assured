@@ -47,6 +47,26 @@ jobs:
             mvn -B -ntp verify
           fi
 
+      - name: Write the scenario counts to the job summary
+        if: always()
+        shell: python3 {0}
+        run: |
+          import os, xml.etree.ElementTree as ET
+          path = "target/failsafe-reports/failsafe-summary.xml"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write("## Scenarios\n\n")
+              if not os.path.exists(path):
+                  out.write("No scenario ran: the build stopped before the scenarios (see the log).\n")
+                  raise SystemExit
+              root = ET.parse(path).getroot()
+              n = {k: int(root.findtext(k) or 0) for k in ("completed", "failures", "errors", "skipped")}
+              passed = n["completed"] - n["failures"] - n["errors"] - n["skipped"]
+              out.write("| Total | Passed | Failed | Errors | Skipped |\n|---|---|---|---|---|\n")
+              out.write(f"| {n['completed']} | {passed} | {n['failures']} | {n['errors']} | {n['skipped']} |\n\n")
+              if n["skipped"]:
+                  out.write("Skipped also counts the scenarios that the tag filter left out.\n\n")
+              out.write("Full report: artifact `serenity-report` of this run.\n")
+
       - name: Upload the Serenity report
         if: always()
         uses: actions/upload-artifact@v4
