@@ -27,6 +27,9 @@ The current phase is **Phase 13: contract checks**. Every item of a list answer 
 | SQLite JDBC | 3.54.1.0 | File database for test data, no server needed |
 | Datafaker | 2.5.4 | Random post titles and texts for write scenarios |
 | AssertJ | 3.27.7 | Assertions |
+| Spotless (Palantir Java Format) | 3.12.0 | Java code format, checked in `mvn verify` |
+| Maven Enforcer | 3.7.0 | Stops the build on Java older than 17 or Maven older than 3.8 |
+| Dependabot | - | Weekly update pull requests for Maven and GitHub Actions |
 
 The library versions follow the Serenity BDD 5.4.x BOM.
 
@@ -67,6 +70,16 @@ mvn verify -Dcucumber.filter.name="^The system returns all 10 users$"
 ```
 
 Failsafe counts the scenarios that a filter leaves out as "Skipped".
+
+### Code format
+
+`mvn verify` checks the Java format with Spotless (Palantir Java Format, no unused imports) and fails on a badly formatted file. Format the code before a commit:
+
+```bash
+mvn spotless:apply
+```
+
+Maven Enforcer stops the build at the start when Java is older than 17 or Maven is older than 3.8.
 
 ### Parallel run
 
@@ -139,6 +152,8 @@ It sets up JDK 17 (Temurin) with the Maven cache, runs `mvn -B -ntp verify` and 
 Run a subset on demand: **Actions > Tests > Run workflow**, then enter a tag expression in the `tags` input, for example `@smoke` or `@posts and not @db`. An empty input runs every scenario.
 The scenarios call the public JSONPlaceholder API and need no secret.
 
+Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for Maven and GitHub Actions. The Serenity modules come as one group. Rest Assured, Cucumber and JUnit follow the Serenity BDD BOM, so Dependabot leaves them out; they change with a Serenity update. Major updates of the Maven plugins are left out because the build supports Maven 3.8.
+
 ### Report
 
 | File | Content |
@@ -176,6 +191,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
 .
 ├── pom.xml
 ├── .github/workflows/tests.yml          # GitHub Actions: run scenarios, upload report
+├── .github/dependabot.yml               # Weekly Maven and Actions update pull requests
 └── src/test
     ├── java/com/automation/api
     │   ├── runners/CucumberTestSuite.java   # JUnit Platform suite
@@ -308,6 +324,7 @@ Project hooks in `.claude/settings.json`:
 | Hook | Added in | Use |
 |------|----------|-----|
 | `feature-lint` | Phase 9 | After each edit of a `.feature` file: flags status codes, HTTP words, URLs and JSON in steps, and reminds to run `feature-reviewer` |
+| `format-java` | Phase 15 | After each edit of a `.java` file: formats it with `spotless:apply` |
 
 MCP server (local scope, not in the repository):
 
