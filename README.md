@@ -68,6 +68,18 @@ mvn verify -Dcucumber.filter.name="^The system returns all 10 users$"
 
 Failsafe counts the scenarios that a filter leaves out as "Skipped".
 
+### Parallel run
+
+The scenarios run on 4 threads at the same time (`junit-platform.properties`, fixed strategy). A full run takes about 14 s of scenario time instead of about 42 s one after another.
+The scenarios tagged `@db` share one SQLite file. They hold the exclusive resource `test-database`, so only one `@db` scenario runs at a time; the other scenarios go on next to it.
+Each scenario thread has its own Datafaker instance. The Hibernate session factory is built, reset and closed in `synchronized` methods.
+
+Run one scenario after another, for example to read the console output in order:
+
+```bash
+mvn verify -Dcucumber.execution.parallel.enabled=false
+```
+
 > `-Dcucumber.features=<path>` is not used in this project. It bypasses the suite: Failsafe then reports `Tests run: 0` and a failed scenario still ends with BUILD SUCCESS.
 
 ### Environments
@@ -192,7 +204,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
     │       ├── PhotoSteps.java
     │       └── DatabaseSteps.java
     └── resources
-        ├── junit-platform.properties        # Cucumber glue, plugins, object factory, naming
+        ├── junit-platform.properties        # Cucumber glue, plugins, object factory, naming, parallel run
         ├── serenity.conf                    # report settings, environments, database URL, time limit
         ├── schemas/                         # JSON schemas: post, user, comment, todo, album, photo
         ├── db/seed.sql                      # snapshot of users, posts, comments and todos
@@ -286,6 +298,7 @@ Project agents in `.claude/agents/`:
 | Agent | Use |
 |-------|-----|
 | `api-explorer` | Read-only: probes one endpoint with curl and gives the partition table (counts, first and last number, unknown number, empty results, quirks) before scenarios are written (Phase 10) |
+| `flaky-hunter` | Runs the suite several times and lists the scenarios that do not give the same result every time, with the evidence of each failed run (Phase 14) |
 | `qa-automation-engineer` | Designs test cases, writes Cucumber scenarios and Rest Assured step definitions, runs the scenarios |
 | `test-failure-triage` | Read-only: reads the Serenity report, the test database and the live API, and says whether a failure comes from the API, the test data or the test code (Phase 6) |
 | `feature-reviewer` | Read-only review of `.feature` files: plain language for non-technical readers, titles that name the outcome, Gherkin structure, Outline and Examples checks, test design, step-definition fit |
