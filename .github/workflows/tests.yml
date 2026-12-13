@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Every night at 01:00 UTC (08:00 WIB), on main only
+    - cron: '0 1 * * *'
   workflow_dispatch:
     inputs:
       tags:
