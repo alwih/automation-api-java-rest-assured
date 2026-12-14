@@ -13,14 +13,14 @@ The current phase is **Phase 16: nightly CI and report page**. GitHub Actions al
 |------|---------|---------|
 | Java | 17 | Language |
 | Maven | 3.8+ | Build and dependency management |
-| Rest Assured | 6.3.0 | HTTP client and response checks |
-| Cucumber | 8.0.4 | BDD scenarios in Gherkin |
-| Cucumber PicoContainer | 8.0.4 | Shares scenario state between step classes |
+| Rest Assured | 7.0.0 | HTTP client and response checks |
+| Cucumber | 8.1.0 | BDD scenarios in Gherkin |
+| Cucumber PicoContainer | 8.1.0 | Shares scenario state between step classes |
 | JUnit Platform Suite | 6.1.3 | Test runner for the Cucumber engine |
 | Maven Failsafe | 3.6.1 | Runs the suite on `mvn verify` |
 | GitHub Actions | - | Runs the suite on push and pull request, keeps the Serenity report |
-| Serenity BDD | 5.4.2 | Test report, request and response logging (`SerenityRest`), environment settings |
-| JSON Schema Validator | 6.3.0 | Checks the shape of a response against a JSON schema |
+| Serenity BDD | 5.4.3 | Test report, request and response logging (`SerenityRest`), environment settings |
+| JSON Schema Validator | 7.0.0 | Checks the shape of a response against a JSON schema |
 | Lombok | 1.18.48 | Models and entities without boilerplate code |
 | Hibernate ORM | 7.4.18.Final | Maps the database tables to Java entities |
 | Hibernate community dialects | 7.4.18.Final | SQLite dialect for Hibernate |
@@ -155,7 +155,7 @@ A push to `main` and the nightly run also publish the single-page report (`seren
 Run a subset on demand: **Actions > Tests > Run workflow**, then enter a tag expression in the `tags` input, for example `@smoke` or `@posts and not @db`. An empty input runs every scenario.
 The scenarios call the public JSONPlaceholder API and need no secret.
 
-Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for Maven and GitHub Actions. The Serenity modules come as one group. Rest Assured, Cucumber and JUnit follow the Serenity BDD BOM, so Dependabot leaves them out; they change with a Serenity update. Major updates of the Maven plugins are left out because the build supports Maven 3.8.
+Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for Maven and GitHub Actions. Serenity, Rest Assured, Cucumber and JUnit Platform come as one group, because the Serenity BDD BOM sets their versions together (Serenity 5.4.3 needs Rest Assured 7.0.0 and Cucumber 8.1.0). Major updates of the Maven plugins are left out because the build supports Maven 3.8.
 
 ### Report
 
