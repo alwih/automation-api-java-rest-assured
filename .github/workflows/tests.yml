@@ -30,10 +30,10 @@ jobs:
       pages-artifact: ${{ steps.pages-artifact.outcome }}
     steps:
       - name: Check out the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -71,7 +71,7 @@ jobs:
 
       - name: Upload the Serenity report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: serenity-report
           path: target/site/serenity/
