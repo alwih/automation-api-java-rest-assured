@@ -6,15 +6,16 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
-      # Serenity modules and the Serenity Maven plugin share one version
+      # Serenity and the libraries of its BOM come in one pull request:
+      # Serenity 5.4.3 alone failed with Rest Assured 6.3.0 (it needs 7.0.0).
+      # Check the new versions against the Serenity BOM before the merge.
       serenity:
         patterns:
           - "net.serenity-bdd*"
+          - "io.rest-assured*"
+          - "io.cucumber*"
+          - "org.junit.platform*"
     ignore:
-      # Rest Assured, Cucumber and JUnit follow the Serenity BDD BOM: change them with a Serenity update
-      - dependency-name: "io.rest-assured:*"
-      - dependency-name: "io.cucumber:*"
-      - dependency-name: "org.junit.platform:*"
       # Local Maven is 3.8.x: newer major plugin lines may need Maven 3.9+
       - dependency-name: "org.apache.maven.plugins:*"
         update-types: ["version-update:semver-major"]
