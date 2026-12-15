@@ -101,7 +101,7 @@ mvn verify -Dcucumber.execution.parallel.enabled=false
 The base URL comes from `src/test/resources/serenity.conf`. Without a setting, the scenarios call the public API (`default`).
 Select another environment by name with `-Denvironment=<name>`.
 
-The `local` environment is a [json-server](https://github.com/typicode/json-server) 0.17.4 on port 3000 with a copy of the 100 posts (`src/test/local-server/db.json`). Unlike the public API, it keeps every new post, change and delete, so a scenario can read back what it wrote.
+The `local` environment is a [json-server](https://github.com/typicode/json-server) 0.17.4 on `127.0.0.1`, port 3000, with a copy of the 100 posts (`src/test/local-server/db.json`). Unlike the public API, it keeps every new post, change and delete, so a scenario can read back what it wrote.
 json-server writes each change to its file, so it gets a copy. The copy goes to the temp folder: `mvn clean` deletes `target/`, and json-server stops on the next write when its file is gone.
 
 ```bash
@@ -109,7 +109,7 @@ cp src/test/local-server/db.json "${TMPDIR:-/tmp}/db.json"
 ```
 
 ```bash
-npx --yes json-server@0.17.4 "${TMPDIR:-/tmp}/db.json" --port 3000
+npx --yes json-server@0.17.4 "${TMPDIR:-/tmp}/db.json" --host 127.0.0.1 --port 3000
 ```
 
 In a second terminal, run the scenarios tagged `@local`:
@@ -119,6 +119,7 @@ mvn verify -Denvironment=local -Dcucumber.filter.tags="@local"
 ```
 
 Version 0.17.x is pinned: json-server 1.x gives text numbers (`"101"`) to new items.
+`--host 127.0.0.1` is needed: without it, Node can listen only on the IPv6 address `::1` for `localhost` (as on the GitHub Ubuntu runner), and Java then cannot connect.
 A default run leaves the `@local` scenarios out (`cucumber.filter.tags=not @local` in `junit-platform.properties`). A `-Dcucumber.filter.tags` on the command line replaces that filter; when it selects `@local` scenarios in another environment (for example `@posts`), a hook skips them with the message `@local scenarios run only with -Denvironment=local`.
 The other scenarios check the behavior of the public API (new post always number 101, writes not kept) and are not meant for `local`.
 

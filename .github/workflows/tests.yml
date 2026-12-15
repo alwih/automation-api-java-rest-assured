@@ -116,9 +116,9 @@ jobs:
       - name: Start json-server with a copy of the data
         run: |
           cp src/test/local-server/db.json "$RUNNER_TEMP/db.json"
-          npx --yes json-server@0.17.4 "$RUNNER_TEMP/db.json" --port 3000 > "$RUNNER_TEMP/json-server.log" 2>&1 &
+          npx --yes json-server@0.17.4 "$RUNNER_TEMP/db.json" --host 127.0.0.1 --port 3000 > "$RUNNER_TEMP/json-server.log" 2>&1 &
           for i in $(seq 1 60); do
-            curl -sf http://localhost:3000/posts/1 > /dev/null && exit 0
+            curl -sf http://127.0.0.1:3000/posts/1 > /dev/null && exit 0
             sleep 1
           done
           cat "$RUNNER_TEMP/json-server.log"
@@ -126,6 +126,10 @@ jobs:
 
       - name: Run local scenarios and build the Serenity report
         run: mvn -B -ntp verify -Denvironment=local -Dcucumber.filter.tags="@local"
+
+      - name: Print the json-server log
+        if: failure()
+        run: cat "$RUNNER_TEMP/json-server.log"
 
       - name: Upload the Serenity report
         if: always()
