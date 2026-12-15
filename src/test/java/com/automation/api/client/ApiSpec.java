@@ -20,6 +20,10 @@ public final class ApiSpec {
 
     public static final long MAX_RESPONSE_MS = Long.parseLong(setting("api.max.response.ms"));
 
+    /** Environment selected with -Denvironment=<name>, "default" without it. */
+    public static final String ENVIRONMENT =
+            SystemEnvironmentVariables.currentEnvironmentVariables().getProperty("environment", "default");
+
     private ApiSpec() {}
 
     private static String baseUrl() {
