@@ -14,9 +14,11 @@ import com.automation.api.model.Todo;
 import com.automation.api.model.User;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.cucumber.java.Before;
 import io.cucumber.java.en.Then;
 import java.io.IOException;
 import java.util.Map;
+import org.opentest4j.TestAbortedException;
 
 public class CommonSteps {
 
@@ -34,6 +36,14 @@ public class CommonSteps {
 
     public CommonSteps(ScenarioContext context) {
         this.context = context;
+    }
+
+    /** Scenarios tagged @local need json-server: in another environment they are skipped, not failed. */
+    @Before("@local")
+    public void requireLocalServer() {
+        if (!"local".equals(ApiSpec.ENVIRONMENT)) {
+            throw new TestAbortedException("@local scenarios run only with -Denvironment=local (json-server)");
+        }
     }
 
     @Then("the request succeeds")
