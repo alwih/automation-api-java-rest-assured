@@ -38,6 +38,7 @@ The library versions follow the Serenity BDD 5.4.x BOM.
 - JDK 17
 - Maven 3.8 or later
 - Internet access to `jsonplaceholder.typicode.com`
+- Node.js 18 or later, only for the `local` environment (json-server)
 
 ## How to run
 
@@ -98,11 +99,28 @@ mvn verify -Dcucumber.execution.parallel.enabled=false
 ### Environments
 
 The base URL comes from `src/test/resources/serenity.conf`. Without a setting, the scenarios call the public API (`default`).
-Select another environment by name, for example a local [json-server](https://github.com/typicode/json-server) on port 3000:
+Select another environment by name with `-Denvironment=<name>`.
+
+The `local` environment is a [json-server](https://github.com/typicode/json-server) 0.17.4 on port 3000 with a copy of the 100 posts (`src/test/local-server/db.json`). Unlike the public API, it keeps every new post, change and delete, so a scenario can read back what it wrote.
+json-server writes each change to its file, so it gets a copy. The copy goes to the temp folder: `mvn clean` deletes `target/`, and json-server stops on the next write when its file is gone.
 
 ```bash
-mvn verify -Denvironment=local
+cp src/test/local-server/db.json "${TMPDIR:-/tmp}/db.json"
 ```
+
+```bash
+npx --yes json-server@0.17.4 "${TMPDIR:-/tmp}/db.json" --port 3000
+```
+
+In a second terminal, run the scenarios tagged `@local`:
+
+```bash
+mvn verify -Denvironment=local -Dcucumber.filter.tags="@local"
+```
+
+Version 0.17.x is pinned: json-server 1.x gives text numbers (`"101"`) to new items.
+A default run leaves the `@local` scenarios out (`cucumber.filter.tags=not @local` in `junit-platform.properties`). A `-Dcucumber.filter.tags` on the command line replaces that filter; when it selects `@local` scenarios in another environment (for example `@posts`), a hook skips them with the message `@local scenarios run only with -Denvironment=local`.
+The other scenarios check the behavior of the public API (new post always number 101, writes not kept) and are not meant for `local`.
 
 The same file sets the response time limit for the `@contract` scenarios: `api.max.response.ms` (3000 ms) in the `all` block applies to every environment. An environment block can set its own value.
 
@@ -152,7 +170,9 @@ The job summary of each run shows the number of scenarios: total, passed, failed
 
 A push to `main` and the nightly run also publish the single-page report (`serenity-summary.html`) on GitHub Pages: https://alwih.github.io/automation-api-java-rest-assured/. The page shows the last run of `main`, also when a scenario failed. Pull requests publish nothing. The second job `publish-report` deploys the page; only that job has the `pages: write` and `id-token: write` permissions. The repository setting **Settings > Pages > Source** must be **GitHub Actions**.
 
-Run a subset on demand: **Actions > Tests > Run workflow**, then enter a tag expression in the `tags` input, for example `@smoke` or `@posts and not @db`. An empty input runs every scenario.
+The second job `local-server` sets up Node.js 22, starts json-server with a copy of `src/test/local-server/db.json` in the background, waits until it answers, and runs `mvn -B -ntp verify -Denvironment=local -Dcucumber.filter.tags="@local"`. Its report is the artifact `serenity-report-local`. A failed `@local` scenario fails this job.
+
+Run a subset on demand: **Actions > Tests > Run workflow**, then enter a tag expression in the `tags` input, for example `@smoke` or `@posts and not @db`. An empty input runs every scenario. The input applies to the job `verify` only; `local-server` always runs the `@local` scenarios.
 The scenarios call the public JSONPlaceholder API and need no secret.
 
 Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for Maven and GitHub Actions. Serenity, Rest Assured, Cucumber and JUnit Platform come as one group, because the Serenity BDD BOM sets their versions together (Serenity 5.4.3 needs Rest Assured 7.0.0 and Cucumber 8.1.0). Major updates of the Maven plugins are left out because the build supports Maven 3.8.
@@ -180,6 +200,7 @@ mvn serenity:aggregate serenity:reports
 | `@posts`, `@users`, `@comments`, `@todos`, `@albums`, `@photos` | Resource under test |
 | `@db` | Scenario uses the test database |
 | `@contract` | Scenario checks the data format or the response time of an answer |
+| `@local` | Scenario needs the local json-server (`-Denvironment=local`); left out of a default run |
 | `@negative` | Scenario expects a refusal ("does not exist") or an empty result |
 
 Run only the negative cases:
@@ -193,14 +214,15 @@ mvn verify -Dcucumber.filter.tags="@negative"
 ```
 .
 ├── pom.xml
-├── .github/workflows/tests.yml          # GitHub Actions: run scenarios (also nightly), job summary, report artifact, GitHub Pages
+├── .github/workflows/tests.yml          # GitHub Actions: run scenarios (also nightly), job summary, report artifact, GitHub Pages, local json-server job
 ├── .github/dependabot.yml               # Weekly Maven and Actions update pull requests
 └── src/test
+    ├── local-server/db.json                 # posts for the local json-server
     ├── java/com/automation/api
     │   ├── runners/CucumberTestSuite.java   # JUnit Platform suite
     │   ├── context/ScenarioContext.java     # state shared between step classes
     │   ├── client/                          # one class per API resource
-    │   │   ├── ApiSpec.java                 # base URL, JSON settings and response time limit
+    │   │   ├── ApiSpec.java                 # base URL, JSON settings, response time limit and environment name
     │   │   ├── PostsApi.java
     │   │   ├── UsersApi.java
     │   │   ├── CommentsApi.java
@@ -228,7 +250,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
         ├── schemas/                         # JSON schemas: post, user, comment, todo, album, photo
         ├── db/seed.sql                      # snapshot of users, posts, comments and todos
         └── features
-            ├── posts/                       # get, create, update and delete posts
+            ├── posts/                       # get, create, update and delete posts; keep_post (@local)
             ├── users/get_users.feature
             ├── comments/get_comments.feature
             ├── todos/                       # get_todos, update_todo
@@ -240,7 +262,7 @@ mvn verify -Dcucumber.filter.tags="@negative"
 
 ## Covered scenarios
 
-A row of an outline is one scenario in the report: 109 scenarios in total, 13 with `@smoke`. The list scenarios (all posts, all users, and the items of a user, post or album) also check every item of the list against its schema.
+A row of an outline is one scenario in the report: 109 scenarios in a default run, 13 with `@smoke`, and 3 `@local` scenarios for the local json-server. The list scenarios (all posts, all users, and the items of a user, post or album) also check every item of the list against its schema.
 
 | Feature | Scenario | Rows | Endpoint |
 |---------|----------|------|----------|
@@ -290,7 +312,11 @@ A row of an outline is one scenario in the report: 109 scenarios in total, 13 wi
 | Data format and speed of the system answers | The system answers in the agreed data format (`@smoke` on post 1, `@negative` on the unknown rows) | post 1, all users, add, change, remove, post 101, posts of user 11 | `GET`, `POST`, `PATCH`, `DELETE` on posts and users |
 | Data format and speed of the system answers | The system answers within the time limit (`@smoke` on post 1) | post 1, all posts, add, change, remove | `GET /posts/1`, `GET /posts`, `POST /posts`, `PATCH /posts/1`, `DELETE /posts/1` |
 
-JSONPlaceholder does not save writes: it answers as if the write worked. The write scenarios check the answer itself, not a later read.
+| Keep a post on the local copy (`@local`) | The local copy keeps a new post with the title and text that the client sent | user 1 | `POST /posts`, `GET /posts/{new}` |
+| Keep a post on the local copy (`@local`) | The local copy keeps the changed title of a new post | user 2 | `POST /posts`, `PATCH /posts/{new}`, `GET /posts/{new}` |
+| Keep a post on the local copy (`@local`) | The local copy says a deleted post does not exist (`@negative`) | user 3 | `POST /posts`, `DELETE /posts/{new}`, `GET /posts/{new}` |
+
+JSONPlaceholder does not save writes: it answers as if the write worked. The write scenarios on the public API check the answer itself, not a later read. The `@local` scenarios read back what they wrote, on the local json-server.
 
 ## Claude Code tooling
 
@@ -311,6 +337,7 @@ Project skills in `.claude/skills/`:
 | `ci-workflow` | Phase 8 | GitHub Actions file, run with a tag filter, read a run and a failed run, find the report artifact |
 | `coverage-map` | Phase 11 | Endpoint x method coverage from the API calls in the Serenity report, compared with the JSONPlaceholder routes |
 | `contract-check` | Phase 13 | Data format, response time limit per environment and list schema checks; how to prove a check fails |
+| `local-server` | Phase 17 | Start, reset and stop the local json-server; run the `@local` scenarios with `-Denvironment=local` |
 
 Project agents in `.claude/agents/`:
 
