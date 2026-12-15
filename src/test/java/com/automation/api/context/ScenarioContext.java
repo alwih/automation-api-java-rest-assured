@@ -18,6 +18,7 @@ public class ScenarioContext {
 
     private Response response;
     private Post sentPost;
+    private Integer newPostId;
     private Map<String, Long> recordCounts;
     private UserEntity storedUser;
     private PostEntity storedPost;

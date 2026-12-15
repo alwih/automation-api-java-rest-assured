@@ -79,6 +79,30 @@ public class PostSteps {
         verifyStatus(200);
     }
 
+    @Given("the client has created a random post for user number {int}")
+    public void hasCreatedRandomPost(int userId) {
+        createRandomPost(userId);
+        verifyStatus(201);
+        context.setNewPostId(post().getId());
+    }
+
+    @Given("the client has changed the title of the new post to {string}")
+    public void hasChangedTitleOfNewPost(String title) {
+        changeTitle(newPostId(), title);
+        verifyStatus(200);
+    }
+
+    @Given("the client has deleted the new post")
+    public void hasDeletedNewPost() {
+        deletePost(newPostId());
+        verifyStatus(200);
+    }
+
+    @When("the client requests the new post")
+    public void requestNewPost() {
+        requestPost(newPostId());
+    }
+
     @Then("the system accepts the new post")
     public void verifyCreated() {
         assertThat(context.getResponse().statusCode()).isEqualTo(201);
@@ -120,6 +144,13 @@ public class PostSteps {
         assertThat(context.getResponse().statusCode())
                 .as("status code of the system answer")
                 .isEqualTo(expected);
+    }
+
+    private int newPostId() {
+        assertThat(context.getNewPostId())
+                .as("number of the new post: add 'the client has created a random post ...' first")
+                .isNotNull();
+        return context.getNewPostId();
     }
 
     private Post post() {
